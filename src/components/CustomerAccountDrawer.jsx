@@ -2,12 +2,10 @@ import React, { useState } from 'react';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
 
 export default function CustomerAccountDrawer({ isOpen, onClose, onSelectAddress }) {
-  const { customer, addresses, orders, logout, updateProfile, sendPhoneCode, verifyPhoneCode, addAddress, deleteAddress } = useCustomerAuth();
+  const { customer, addresses, orders, logout, updateProfile, addAddress, deleteAddress } = useCustomerAuth();
   const [tab, setTab] = useState('profile');
   const [name, setName] = useState(customer?.name || '');
-  const [phone, setPhone] = useState(customer?.phone || '');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
+  const [phone, setPhone] = useState(() => String(customer?.phone || '').replace(/\D/g, '').replace(/^57(\d{10})$/, '$1'));
   const [addrLabel, setAddrLabel] = useState('Casa');
   const [addrText, setAddrText] = useState('');
   const [addrBarrio, setAddrBarrio] = useState('Valledupar');
@@ -20,36 +18,14 @@ export default function CustomerAccountDrawer({ isOpen, onClose, onSelectAddress
     e.preventDefault();
     setErr('');
     setMsg('');
-    const phoneChanged = phone.replace(/\D/g, '') !== String(customer.phone || '').replace(/\D/g, '');
-    if (phoneChanged || !customer.phone_verified) {
-      if (!otpSent) {
-        const s = await sendPhoneCode(phone, 'verify_phone');
-        if (s.success) {
-          setOtpSent(true);
-          setMsg('Código OTP enviado a tu celular. Ingrésalo para confirmar.');
-        } else {
-          setErr(s.error);
-        }
-        return;
-      }
-      const v = await verifyPhoneCode(phone, otpCode);
-      if (!v.success) {
-        setErr(v.error);
-        return;
-      }
-      const u = await updateProfile({ name, phone, phone_verification_token: v.verificationToken });
-      if (u.success) {
-        setOtpSent(false);
-        setOtpCode('');
-        setMsg('Perfil y teléfono verificados correctamente.');
-      } else {
-        setErr(u.error);
-      }
+    const digits = phone.replace(/\D/g, '');
+    if (digits && digits.length !== 10) {
+      setErr('Ingresa los 10 dígitos de tu número de celular.');
       return;
     }
-
-    const u = await updateProfile({ name });
-    if (u.success) setMsg('Perfil actualizado.');
+    const normalizedPhone = digits ? `57${digits}` : undefined;
+    const u = await updateProfile({ name, phone: normalizedPhone });
+    if (u.success) setMsg('Perfil actualizado correctamente.');
     else setErr(u.error);
   };
 
@@ -106,15 +82,19 @@ export default function CustomerAccountDrawer({ isOpen, onClose, onSelectAddress
           <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ fontSize: 12, fontWeight: 700 }}>Nombre</label>
             <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid #d1d5db' }} />
-            <label style={{ fontSize: 12, fontWeight: 700 }}>
-              Celular {customer.phone_verified ? '✅ Verificado' : '⚠️ Pendiente de OTP'}
-            </label>
-            <input value={phone} onChange={(e) => { setPhone(e.target.value); setOtpSent(false); }} style={{ padding: 10, borderRadius: 8, border: '1px solid #d1d5db' }} />
-            {otpSent && (
-              <input placeholder="Código OTP de 6 dígitos" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid #8b0000' }} />
-            )}
+            <label style={{ fontSize: 12, fontWeight: 700 }}>Celular para domicilios</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid #d1d5db', background: '#f9fafb', fontWeight: 800, fontSize: 13 }}>+57</div>
+              <input
+                placeholder="3001234567"
+                maxLength={10}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #d1d5db' }}
+              />
+            </div>
             <button type="submit" style={{ padding: 11, borderRadius: 8, border: 'none', background: '#8b0000', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-              {otpSent ? 'Confirmar OTP y guardar' : 'Guardar cambios'}
+              Guardar cambios
             </button>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
               <button type="button" onClick={() => logout(false).then(onClose)} style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #d1d5db', background: '#fff', cursor: 'pointer', fontWeight: 600 }}>Cerrar sesión</button>

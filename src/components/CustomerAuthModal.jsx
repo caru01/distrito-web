@@ -87,12 +87,24 @@ export default function CustomerAuthModal({ isOpen, onClose }) {
 
   const handleRegister = async (e) => {
     e.preventDefault();
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length !== 10) {
+      setError('Ingresa los 10 dígitos de tu celular.');
+      return;
+    }
     setBusy(true);
     setError('');
-    const res = await register({ name, phone, email, password });
+    const res = await register({ name, phone: `57${digits}`, email, password });
     setBusy(false);
-    if (res.success) onClose();
-    else setError(res.error);
+    if (res.success) {
+      setInfo('¡Tu registro ha sido exitoso! Bienvenido a Distric House.');
+      setTimeout(() => {
+        setInfo('');
+        onClose();
+      }, 1400);
+    } else {
+      setError(res.error);
+    }
   };
 
   const handleLinkGoogle = async (e) => {
@@ -174,7 +186,10 @@ export default function CustomerAuthModal({ isOpen, onClose }) {
         {mode === 'register' && (
           <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <input placeholder="Nombre completo" value={name} onChange={(e) => setName(e.target.value)} required style={{ padding: 11, borderRadius: 8, border: '1px solid #d1d5db' }} />
-            <input placeholder="Celular (ej. 3001234567)" value={phone} onChange={(e) => setPhone(e.target.value)} required style={{ padding: 11, borderRadius: 8, border: '1px solid #d1d5db' }} />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ padding: '11px 12px', borderRadius: 8, border: '1px solid #d1d5db', background: '#f9fafb', fontWeight: 800, fontSize: 13 }}>+57</div>
+              <input placeholder="Número de celular (10 dígitos)" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} required style={{ flex: 1, padding: 11, borderRadius: 8, border: '1px solid #d1d5db' }} />
+            </div>
             <input type="email" placeholder="Correo electrónico" value={email} onChange={(e) => setEmail(e.target.value)} style={{ padding: 11, borderRadius: 8, border: '1px solid #d1d5db' }} />
             <input type="password" placeholder="Contraseña (mín. 6 caracteres)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} style={{ padding: 11, borderRadius: 8, border: '1px solid #d1d5db' }} />
             <button type="submit" disabled={busy} style={{ padding: 12, borderRadius: 10, border: 'none', background: '#8b0000', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
