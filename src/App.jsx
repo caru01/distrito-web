@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Plus, Minus, Trash2, ShoppingBag, ShoppingCart, Copy, Check, X, ArrowLeft, Lock, CreditCard, Wallet, Smartphone, Banknote, Menu, Download, Share, Car, Store, MapPin, Clock, KeyRound, Search, Phone, Instagram, Facebook, MessageCircle, ExternalLink } from 'lucide-react';
+import { Plus, Minus, Trash2, ShoppingBag, ShoppingCart, Copy, Check, X, ArrowLeft, Lock, CreditCard, Wallet, Smartphone, Banknote, Menu, Download, Share, Car, Store, MapPin, Clock, KeyRound, Search, Phone, Instagram, Facebook, MessageCircle, ExternalLink, User } from 'lucide-react';
 import logoImg from './assets/logo-horizontal.png';
 import heroLogo from './assets/logo-hero.png';
 import districStar from './assets/distric-star.png';
@@ -8,6 +8,9 @@ import { API_URL } from './config/api';
 import OrderTracker from './components/OrderTracker';
 import ScheduleModal from './components/ScheduleModal';
 import AnnouncementModal from './components/AnnouncementModal';
+import CustomerAuthModal from './components/CustomerAuthModal';
+import CustomerAccountDrawer from './components/CustomerAccountDrawer';
+import { useCustomerAuth } from './context/CustomerAuthContext';
 import { buildNewOrderWhatsAppMessage, createWhatsAppUrl } from '@distrito/shared-ui';
 import { applyWebTheme } from './utils/theme';
 
@@ -70,6 +73,20 @@ function App() {
 
   // UI State
   const [checkoutStep, setCheckoutStep] = useState(1); // 1 = Cart, 2 = Checkout Form
+  const { customer: authCustomer, isLoggedIn: isCustomerLoggedIn, authFetch: customerAuthFetch } = useCustomerAuth() || {};
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAccountDrawerOpen, setIsAccountDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!authCustomer) return;
+    setCustomer((prev) => ({
+      ...prev,
+      name: authCustomer.name || prev.name,
+      phone: authCustomer.phone ? String(authCustomer.phone).replace(/^57/, '') : prev.phone,
+      address: authCustomer.address || prev.address,
+      barrio: authCustomer.barrio || prev.barrio,
+    }));
+  }, [authCustomer]);
   const [isCartOpenMobile, setIsCartOpenMobile] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -672,21 +689,29 @@ function App() {
 
     try {
       // 1. Enviar la orden al backend (Dashboard CRM/Ventas) y obtener el ID
-      const res = await fetch(`${API_URL}/checkout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Client-Platform': 'web'
+      // Si el cliente está autenticado en web, usar authFetch (incluye cookie HttpOnly, X-CSRF-Token y auto-refresh en 401).
+      // Si es invitado explícito, enviar petición pública sin credenciales de sesión ficticias.
+      const checkoutPayload = JSON.stringify({
+        source: 'Web',
+        customer: {
+          ...customer,
+          source: 'Web'
         },
-        body: JSON.stringify({
-          source: 'Web',
-          customer: {
-            ...customer,
-            source: 'Web'
-          },
-          cart: cart.map(({ id, quantity, qty, notes }) => ({ id, quantity: quantity || qty || 1, notes: notes || '' }))
-        })
+        cart: cart.map(({ id, quantity, qty, notes }) => ({ id, quantity: quantity || qty || 1, notes: notes || '' }))
       });
+      const res = isCustomerLoggedIn && customerAuthFetch
+        ? await customerAuthFetch('/checkout', {
+            method: 'POST',
+            body: checkoutPayload,
+          })
+        : await fetch(`${API_URL}/checkout`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Client-Platform': 'web'
+            },
+            body: checkoutPayload,
+          });
       const data = await res.json();
       if (!res.ok || data.status !== 'ok' || !data.order_id) {
         if (data.schedule) setHorariosStatus(data.schedule);
@@ -940,6 +965,28 @@ function App() {
               <Search size={20} color="#111111" />
             </button>
 
+            <button
+              type="button"
+              onClick={() => (isCustomerLoggedIn ? setIsAccountDrawerOpen(true) : setIsAuthModalOpen(true))}
+              aria-label={isCustomerLoggedIn ? 'Mi cuenta' : 'Iniciar sesión'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 11px',
+                borderRadius: 999,
+                border: '1px solid #e5e7eb',
+                background: isCustomerLoggedIn ? '#8b0000' : '#ffffff',
+                color: isCustomerLoggedIn ? '#ffffff' : '#111111',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <User size={15} />
+              <span>{isCustomerLoggedIn ? (authCustomer?.name?.split(' ')[0] || 'Mi Cuenta') : 'Ingresar'}</span>
+            </button>
+
             <button 
               className="desktop-cart-icon" 
               onClick={() => setIsCartOpenMobile(true)}
@@ -950,6 +997,21 @@ function App() {
             </button>
           </div>
         </header>
+
+        <CustomerAuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+        <CustomerAccountDrawer
+          isOpen={isAccountDrawerOpen}
+          onClose={() => setIsAccountDrawerOpen(false)}
+          onSelectAddress={(addr) => {
+            setCustomer((prev) => ({
+              ...prev,
+              name: authCustomer?.name || prev.name,
+              phone: authCustomer?.phone || prev.phone,
+              address: addr.address || prev.address,
+              barrio: addr.barrio || prev.barrio,
+            }));
+          }}
+        />
 
         {/* Buscador desplegable para móviles al pulsar la lupa */}
         {isMobileSearchOpen && (
