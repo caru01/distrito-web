@@ -261,6 +261,13 @@ function App() {
   const [copiedBanco, setCopiedBanco] = useState(false);
 
   const hasAutoShownClosedModal = useRef(false);
+  const cashInputRef = useRef(null);
+
+  const sanitizeCopDigits = (raw) => String(raw ?? '').replace(/\D/g, '').replace(/^0+/, '');
+  const parseCopCashValue = (raw) => {
+    const digits = sanitizeCopDigits(raw);
+    return digits ? parseInt(digits, 10) : 0;
+  };
 
   useEffect(() => {
     const refreshSchedule = () => fetch(`${API_URL}/horarios/status`)
@@ -657,12 +664,15 @@ function App() {
       alert("Por favor ingresa la dirección y el barrio para el domicilio.");
       return;
     }
-    if (customer.paymentMethod === 'efectivo' && !customer.cashAmount) {
+    const parsedCashAmount = customer.paymentMethod === 'efectivo'
+      ? parseCopCashValue(customer.cashAmount || cashInputRef.current?.value)
+      : 0;
+    if (customer.paymentMethod === 'efectivo' && !parsedCashAmount) {
       alert("Por favor ingresa con cuánto vas a pagar.");
       return;
     }
-    if (customer.paymentMethod === 'efectivo' && Number(customer.cashAmount) < orderTotal) {
-      alert(`El valor con el que pagas debe cubrir el total de ${formatter.format(orderTotal)}.`);
+    if (customer.paymentMethod === 'efectivo' && parsedCashAmount < orderTotal) {
+      alert(`El valor con el que pagas (${formatter.format(parsedCashAmount)}) debe cubrir el total de ${formatter.format(orderTotal)}.`);
       return;
     }
 
@@ -685,7 +695,7 @@ function App() {
     let confirmedSubtotal = subtotal;
     let confirmedDeliveryFee = deliveryFee;
     let confirmedTotal = orderTotal;
-    let confirmedChange = customer.paymentMethod === 'efectivo' ? Math.max(0, Number(customer.cashAmount) - orderTotal) : 0;
+    let confirmedChange = customer.paymentMethod === 'efectivo' ? Math.max(0, parsedCashAmount - orderTotal) : 0;
 
     try {
       // 1. Enviar la orden al backend (Dashboard CRM/Ventas) y obtener el ID
@@ -695,6 +705,7 @@ function App() {
         source: 'Web',
         customer: {
           ...customer,
+          cashAmount: customer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
           source: 'Web'
         },
         cart: cart.map(({ id, quantity, qty, notes }) => ({ id, quantity: quantity || qty || 1, notes: notes || '' }))
@@ -722,7 +733,7 @@ function App() {
       confirmedSubtotal = Number(data.subtotal ?? subtotal);
       confirmedDeliveryFee = Number(data.delivery_fee ?? deliveryFee);
       confirmedTotal = Number(data.total ?? orderTotal);
-      confirmedChange = Number(data.change_required ?? (customer.paymentMethod === 'efectivo' ? Math.max(0, Number(customer.cashAmount) - confirmedTotal) : 0));
+      confirmedChange = Number(data.change_required ?? (customer.paymentMethod === 'efectivo' ? Math.max(0, parsedCashAmount - confirmedTotal) : 0));
       if (!trackingToken) throw new Error('No fue posible generar el seguimiento temporal del pedido');
     } catch (error) {
       whatsappWindow?.close();
@@ -737,7 +748,10 @@ function App() {
 
     const message = buildNewOrderWhatsAppMessage({
       orderId: dbOrderId,
-      customer,
+      customer: {
+        ...customer,
+        cashAmount: customer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
+      },
       items: cart,
       trackingUrl,
       subtotal: confirmedSubtotal,
@@ -1639,26 +1653,78 @@ function App() {
                 </button>
               </div>
 
-              {customer.paymentMethod === 'efectivo' && (
-                <div className="payment-details-box animate-in fade-in">
-                  <div className="form-group">
-                    <label htmlFor="cash-amount">¿Con cuánto vas a pagar?</label>
-                    <input
-                      id="cash-amount"
-                      type="number"
-                      className="form-input"
-                      placeholder={`Ej: ${orderTotal}`}
-                      value={customer.cashAmount}
-                      onChange={e => setCustomer({...customer, cashAmount: e.target.value})}
-                    />
-                  </div>
-                  {Number(customer.cashAmount) > orderTotal && (
-                    <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: 'var(--primary-color, #B30401)', fontWeight: '700' }}>
-                      💵 Cambio: {formatter.format(Number(customer.cashAmount) - orderTotal)}
+              {customer.paymentMethod === 'efectivo' && (() => {
+                const currentCashVal = parseCopCashValue(customer.cashAmount);
+                const nextTenK = orderTotal > 0 ? Math.ceil(orderTotal / 10000) * 10000 : 0;
+                const quickOptions = Array.from(
+                  new Set([orderTotal, nextTenK, 50000, 100000].filter((v) => v >= orderTotal && v > 0))
+                ).slice(0, 4);
+
+                return (
+                  <div className="payment-details-box animate-in fade-in">
+                    <div className="form-group">
+                      <label htmlFor="cash-amount">¿Con cuánto vas a pagar?</label>
+                      <input
+                        ref={cashInputRef}
+                        id="cash-amount"
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9.]*"
+                        autoComplete="off"
+                        className="form-input"
+                        placeholder={`Ej: ${Number(orderTotal || 0).toLocaleString('es-CO')}`}
+                        value={currentCashVal > 0 ? currentCashVal.toLocaleString('es-CO') : ''}
+                        onChange={(e) => {
+                          const digits = sanitizeCopDigits(e.target.value);
+                          setCustomer((prev) => ({ ...prev, cashAmount: digits }));
+                        }}
+                      />
                     </div>
-                  )}
-                </div>
-              )}
+                    {quickOptions.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+                        {quickOptions.map((amt) => {
+                          const isExact = amt === orderTotal;
+                          const isSelected = currentCashVal === amt;
+                          return (
+                            <button
+                              key={amt}
+                              type="button"
+                              onClick={() => setCustomer((prev) => ({ ...prev, cashAmount: String(amt) }))}
+                              style={{
+                                padding: '5px 10px',
+                                borderRadius: '999px',
+                                fontSize: '0.78rem',
+                                fontWeight: '700',
+                                cursor: 'pointer',
+                                border: isSelected ? '1.5px solid var(--primary-color, #B30401)' : '1px solid #d1d5db',
+                                background: isSelected ? 'rgba(179, 4, 1, 0.08)' : '#ffffff',
+                                color: isSelected ? 'var(--primary-color, #B30401)' : '#374151'
+                              }}
+                            >
+                              {isExact ? `Exacto (${formatter.format(amt)})` : formatter.format(amt)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {currentCashVal === orderTotal && orderTotal > 0 && (
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.84rem', color: '#16a34a', fontWeight: '700' }}>
+                        ✓ Pago exacto (sin cambio)
+                      </div>
+                    )}
+                    {currentCashVal > orderTotal && (
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', color: 'var(--primary-color, #B30401)', fontWeight: '700' }}>
+                        💵 Cambio: {formatter.format(currentCashVal - orderTotal)}
+                      </div>
+                    )}
+                    {currentCashVal > 0 && currentCashVal < orderTotal && (
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.82rem', color: '#dc2626', fontWeight: '600' }}>
+                        ⚠️ El monto debe ser igual o mayor a {formatter.format(orderTotal)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               {customer.paymentMethod === 'transferencia' && customer.transferBank === 'nequi' && (
                 <div className="transfer-info animate-in fade-in">
