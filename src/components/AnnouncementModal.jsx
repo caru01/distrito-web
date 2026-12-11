@@ -219,13 +219,6 @@ export default function AnnouncementModal({
             <X size={20} />
           </button>
 
-          <div className="announcement-modern-header">
-            <span className="announcement-brand-pill">
-              <img src={districStar} alt="" />
-              <span>DISTRITO HOUSE • ESPECIAL</span>
-            </span>
-          </div>
-
           {hasImage && (
             <div className="announcement-modern-media">
               <img
@@ -237,7 +230,7 @@ export default function AnnouncementModal({
             </div>
           )}
 
-          <div className={`announcement-modern-body ${!hasText ? 'compact' : ''}`}>
+          <div className={`announcement-modern-body ${!hasText ? 'compact' : ''} ${!hasImage ? 'no-media' : ''}`}>
             {hasTitle && (
               <h3 className="announcement-modern-title">{announcement.title}</h3>
             )}

@@ -115,6 +115,7 @@ function App() {
   const [chefItems, setChefItems] = useState([]);
   const [promoCard, setPromoCard] = useState(null);
   const [promoCards, setPromoCards] = useState([]);
+  const [catalogRevision, setCatalogRevision] = useState(0);
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
   const [horariosStatus, setHorariosStatus] = useState({ isOpen: false, statusText: 'Consultando horario…' });
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
@@ -284,6 +285,10 @@ function App() {
 
   const hasAutoShownClosedModal = useRef(false);
   const cashInputRef = useRef(null);
+  const lastInitEtagRef = useRef('');
+  const inFlightInitRef = useRef(false);
+  const pendingFreshInitRef = useRef(false);
+  const seenAnnouncementViewsRef = useRef(new Set());
 
   const sanitizeCopDigits = (raw) => String(raw ?? '').replace(/\D/g, '').replace(/^0+/, '');
   const parseCopCashValue = (raw) => {
@@ -292,78 +297,231 @@ function App() {
   };
 
   useEffect(() => {
+    let isMounted = true;
+    let sseDebounceTimer = null;
+
     const refreshSchedule = () => fetch(`${API_URL}/horarios/status`)
       .then(res => res.json()).then(data => {
+        if (!isMounted) return;
         setHorariosStatus(data);
         if (data && data.isOpen === false && !hasAutoShownClosedModal.current) {
           hasAutoShownClosedModal.current = true;
           setIsScheduleModalOpen(true);
         }
       })
-      .catch(() => setHorariosStatus({ isOpen: false, statusText: 'No fue posible validar el horario' }));
-    refreshSchedule();
-    const scheduleTimer = setInterval(refreshSchedule, 60_000);
-
-    fetch(`${API_URL}/init`)
-      .then(res => res.json())
-      .then(data => {
-        if(data.status === 'ok') {
-          setProducts(data.products || []);
-          if (data.categories) {
-            setCategoriesData(data.categories);
-          }
-          if (Array.isArray(data.appBanners)) {
-            setAppBanners(data.appBanners);
-          }
-          if (Number(data.appBannerInterval) > 0) {
-            setAppBannerInterval(Number(data.appBannerInterval));
-          }
-          if (data.announcement) {
-            setBannerAnnouncement(data.announcement);
-          }
-          if (data.chefConfig) {
-            setChefConfig(data.chefConfig);
-          }
-          if (Array.isArray(data.chefItems)) {
-            setChefItems(data.chefItems);
-          }
-          if (data.promoCards && Array.isArray(data.promoCards)) {
-            setPromoCards(data.promoCards);
-            if (data.promoCards.length > 0) setPromoCard(data.promoCards[0]);
-          } else if (data.promoCard !== undefined) {
-            setPromoCard(data.promoCard);
-            setPromoCards(data.promoCard ? [data.promoCard] : []);
-          }
-          setSettings(data.settings || {});
-          applyWebTheme(data.settings || {});
-          setCustomer((current) => ({
-            ...current,
-            paymentMethod: data.settings?.payment_efectivo === false ? 'transferencia' : current.paymentMethod,
-            transferBank: data.settings?.payment_nequi === false ? 'banco' : current.transferBank,
-          }));
-          const returning = localStorage.getItem('distrito_latest_order') ? '1' : '0';
-          fetch(`${API_URL}/announcement?returning=${returning}`).then((response) => response.json()).then((campaign) => {
-            if (shouldShowAnnouncement(campaign.announcement)) {
-              setAnnouncement(campaign.announcement);
-              setIsAnnouncementOpen(true);
-              recordAnnouncement(campaign.announcement.id, 'view');
-            }
-            if (campaign.promoCards && Array.isArray(campaign.promoCards)) {
-              setPromoCards(campaign.promoCards);
-              if (campaign.promoCards.length > 0) setPromoCard(campaign.promoCards[0]);
-            } else if (campaign.promoCard !== undefined) {
-              setPromoCard(campaign.promoCard);
-              setPromoCards(campaign.promoCard ? [campaign.promoCard] : []);
-            }
-          }).catch(() => {});
+      .catch(() => {
+        if (isMounted) {
+          setHorariosStatus({ isOpen: false, statusText: 'No fue posible validar el horario' });
         }
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error('Error fetching data:', err);
-        setLoading(false);
       });
-    return () => clearInterval(scheduleTimer);
+
+    const syncAnnouncementLive = () => {
+      const returning = localStorage.getItem('distrito_latest_order') ? '1' : '0';
+      fetch(`${API_URL}/announcement?returning=${returning}`, { cache: 'no-store' })
+        .then((response) => response.json())
+        .then((campaign) => {
+          if (!isMounted) return;
+          if (Array.isArray(campaign.promoCards)) {
+            setPromoCards(campaign.promoCards);
+            setPromoCard(campaign.promoCards.length > 0 ? campaign.promoCards[0] : null);
+          } else if (campaign.promoCard !== undefined) {
+            setPromoCard(campaign.promoCard);
+            setPromoCards(campaign.promoCard ? [campaign.promoCard] : []);
+          }
+
+          const nextAnn = campaign.announcement || null;
+          if (!nextAnn || !nextAnn.is_active || nextAnn.is_visible === false) {
+            setAnnouncement(null);
+            setIsAnnouncementOpen(false);
+            return;
+          }
+
+          const viewKey = announcementStorageKey(nextAnn);
+          setAnnouncement((prevAnn) => {
+            if (shouldShowAnnouncement(nextAnn)) {
+              setIsAnnouncementOpen(true);
+              if (!seenAnnouncementViewsRef.current.has(viewKey)) {
+                seenAnnouncementViewsRef.current.add(viewKey);
+                recordAnnouncement(nextAnn.id, 'view');
+              }
+              return nextAnn;
+            }
+            if (prevAnn && String(prevAnn.id) === String(nextAnn.id)) {
+              return nextAnn;
+            }
+            return prevAnn;
+          });
+        })
+        .catch(() => {});
+    };
+
+    const applyInitPayload = (data) => {
+      if (!isMounted || data?.status !== 'ok') return;
+      const nextProducts = Array.isArray(data.products) ? data.products : [];
+      const nextProductsMap = new Map(nextProducts.map((p) => [String(p.id), p]));
+
+      setProducts(nextProducts);
+      setSelectedProductDetail((cur) => {
+        if (!cur) return null;
+        const fresh = nextProductsMap.get(String(cur.id));
+        if (!fresh || String(fresh.status || '').toLowerCase() === 'inactivo') return null;
+        return fresh;
+      });
+      setSauceModalProduct((cur) => {
+        if (!cur?.product) return cur;
+        const fresh = nextProductsMap.get(String(cur.product.id));
+        if (!fresh || String(fresh.status || '').toLowerCase() === 'inactivo') return null;
+        return { ...cur, product: fresh };
+      });
+      setCart((prevCart) => prevCart.map((item) => {
+        const fresh = nextProductsMap.get(String(item.id));
+        if (!fresh) return item;
+        return {
+          ...item,
+          title: fresh.title,
+          price: fresh.price,
+          original_price: fresh.original_price,
+          discount_percent: fresh.discount_percent,
+          has_discount: fresh.has_discount,
+          image: fresh.image,
+          stock: fresh.stock,
+          track_stock: fresh.track_stock,
+          status: fresh.status,
+        };
+      }));
+
+      setCategoriesData(Array.isArray(data.categories) ? data.categories : []);
+      setAppBanners(Array.isArray(data.appBanners) ? data.appBanners : []);
+      if (Number(data.appBannerInterval) > 0) {
+        setAppBannerInterval(Number(data.appBannerInterval));
+      }
+      setBannerAnnouncement(data.announcement || null);
+      setChefConfig(data.chefConfig || null);
+      setChefItems(Array.isArray(data.chefItems) ? data.chefItems : []);
+
+      if (Array.isArray(data.promoCards)) {
+        setPromoCards(data.promoCards);
+        setPromoCard(data.promoCards.length > 0 ? data.promoCards[0] : null);
+      } else if (data.promoCard !== undefined) {
+        setPromoCard(data.promoCard);
+        setPromoCards(data.promoCard ? [data.promoCard] : []);
+      }
+
+      if (data.scheduleStatus) {
+        setHorariosStatus(data.scheduleStatus);
+        if (data.scheduleStatus.isOpen === false && !hasAutoShownClosedModal.current) {
+          hasAutoShownClosedModal.current = true;
+          setIsScheduleModalOpen(true);
+        }
+      }
+
+      const nextSettings = data.settings || {};
+      setSettings(nextSettings);
+      applyWebTheme(nextSettings);
+      setCustomer((current) => ({
+        ...current,
+        paymentMethod: nextSettings?.payment_efectivo === false ? 'transferencia' : current.paymentMethod,
+        transferBank: nextSettings?.payment_nequi === false ? 'banco' : current.transferBank,
+      }));
+      setCatalogRevision(Number(data.revision) || Date.now());
+      syncAnnouncementLive();
+    };
+
+    const fetchCatalogInit = async ({ isInitial = false, forceFresh = false } = {}) => {
+      if (inFlightInitRef.current) {
+        if (forceFresh) {
+          pendingFreshInitRef.current = true;
+        }
+        return;
+      }
+      inFlightInitRef.current = true;
+      try {
+        const headers = {};
+        if (!isInitial && !forceFresh && lastInitEtagRef.current) {
+          headers['If-None-Match'] = lastInitEtagRef.current;
+        }
+        const res = await fetch(`${API_URL}/init`, {
+          cache: 'no-cache',
+          headers,
+        });
+        if (res.status === 304) {
+          return;
+        }
+        if (!res.ok) return;
+        const etag = res.headers.get('ETag') || '';
+        if (etag) {
+          lastInitEtagRef.current = etag;
+        }
+        const data = await res.json();
+        applyInitPayload(data);
+      } catch (err) {
+        if (isInitial) {
+          console.error('Error fetching data:', err);
+        }
+      } finally {
+        inFlightInitRef.current = false;
+        if (isInitial && isMounted) {
+          setLoading(false);
+        }
+        if (pendingFreshInitRef.current && isMounted) {
+          pendingFreshInitRef.current = false;
+          fetchCatalogInit({ forceFresh: true });
+        }
+      }
+    };
+
+    refreshSchedule();
+    fetchCatalogInit({ isInitial: true });
+
+    const scheduleTimer = setInterval(refreshSchedule, 60_000);
+    const catalogFallbackTimer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        fetchCatalogInit();
+      }
+    }, 15_000);
+
+    const scheduleImmediateRefresh = (forceFresh = false) => {
+      if (sseDebounceTimer) clearTimeout(sseDebounceTimer);
+      sseDebounceTimer = setTimeout(() => {
+        fetchCatalogInit({ forceFresh });
+      }, 220);
+    };
+
+    let catalogStream = null;
+    if (typeof window !== 'undefined' && 'EventSource' in window) {
+      try {
+        catalogStream = new EventSource(`${API_URL}/catalog/stream`);
+        catalogStream.addEventListener('catalog_updated', () => {
+          scheduleImmediateRefresh(true);
+        });
+      } catch (_) {
+        catalogStream = null;
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchCatalogInit();
+      }
+    };
+    const handleWindowFocus = () => {
+      fetchCatalogInit();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      isMounted = false;
+      clearInterval(scheduleTimer);
+      clearInterval(catalogFallbackTimer);
+      if (sseDebounceTimer) clearTimeout(sseDebounceTimer);
+      if (catalogStream) {
+        try { catalogStream.close(); } catch (_) {}
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
   }, []);
 
   useEffect(() => {
@@ -908,6 +1066,7 @@ function App() {
             setSearchQuery={setSearchQuery}
             appBanners={appBanners}
             appBannerInterval={appBannerInterval}
+            catalogRevision={catalogRevision}
             announcement={bannerAnnouncement || announcement}
             chefConfig={chefConfig}
             chefItems={chefItems}

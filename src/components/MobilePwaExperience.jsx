@@ -66,6 +66,7 @@ export default function MobilePwaExperience({
   setSearchQuery,
   appBanners = [],
   appBannerInterval = 4,
+  catalogRevision = 0,
   announcement = null,
   chefConfig = null,
   chefItems = [],
@@ -215,7 +216,7 @@ export default function MobilePwaExperience({
 
   useEffect(() => {
     loadStories();
-  }, [loadStories]);
+  }, [loadStories, catalogRevision]);
 
   const activeViewerGroup = viewerState?.groups?.[viewerState.groupIndex] || null;
   const activeStory = activeViewerGroup?.stories?.[viewerState?.storyIndex || 0] || null;
@@ -279,9 +280,9 @@ export default function MobilePwaExperience({
         return {
           id: b.id || `app_banner_${idx}`,
           imageUrl,
-          tag: b.tag !== undefined ? String(b.tag) : 'PROMO APP',
+          tag: b.tag || b.cta_label || 'PROMO APP',
           title: imageUrl ? (b.title || '') : (b.title || b.body || 'Promoción Especial Distric House'),
-          ctaUrl: b.cta_url || '',
+          ctaUrl: b.cta_url || b.cta_link || '',
         };
       });
     }
@@ -299,6 +300,12 @@ export default function MobilePwaExperience({
 
   const [promoIdx, setPromoIdx] = useState(0);
   const promoTouchStartX = useRef(0);
+
+  useEffect(() => {
+    if (promoIdx >= effectiveBanners.length && effectiveBanners.length > 0) {
+      setPromoIdx(0);
+    }
+  }, [effectiveBanners.length, promoIdx]);
 
   useEffect(() => {
     if (activeTab !== 'menu' || effectiveBanners.length <= 1) return undefined;

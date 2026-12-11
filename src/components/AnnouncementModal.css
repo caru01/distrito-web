@@ -122,7 +122,7 @@
 
 .announcement-modern-media {
   width: calc(100% - 24px);
-  margin: 0 auto;
+  margin: 12px auto 0;
   max-height: 52dvh;
   border-radius: 18px;
   overflow: hidden;
@@ -132,6 +132,10 @@
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.announcement-modern-body.no-media {
+  padding-top: 32px;
 }
 
 .announcement-modern-img {
