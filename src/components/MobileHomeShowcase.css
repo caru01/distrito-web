@@ -5,49 +5,121 @@
 
 @media (min-width: 769px) {
   .mhs-mobile-only-root,
-  .mhs-story-modal-backdrop {
+  .mhs-story-modal-backdrop,
+  .mhs-fullscreen-modal {
     display: none !important;
   }
 }
 
 @media (max-width: 768px) {
-  /* Degradado superior continuo de distric_mobile (#F0CDCC -> #F5DEDC -> #FBF1F1 -> #FFFFFF) */
-  .app-container {
-    background: linear-gradient(
-      180deg,
-      #F0CDCC 0px,
-      #F5DEDC 175px,
-      #FBF1F1 375px,
-      #FFFFFF 560px
-    ) !important;
-    background-repeat: no-repeat !important;
-    background-color: #FFFFFF !important;
-  }
-
-  .top-navbar {
-    background: rgba(242, 210, 209, 0.88) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    border-bottom: 1px solid rgba(179, 4, 1, 0.08) !important;
-  }
-
-  .mobile-search-bar-container {
-    background: rgba(246, 222, 220, 0.92) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-  }
-
+  /* Ocultar el banner grande de logo arriba de Historias exclusivamente en Móvil / PWA */
   .hero-banner-minimal {
-    background: transparent !important;
-    border-bottom: none !important;
-    padding-bottom: 4px !important;
+    display: none !important;
   }
 
+  /* La barra superior (.top-navbar) se conserva tal cual estaba antes (blanca original),
+     y el degradado de distric_mobile nace justo debajo de ella envolviendo el inicio */
   .mhs-mobile-only-root {
     display: block;
     width: 100%;
     overflow: hidden;
-    padding-bottom: 6px;
+    padding-top: 6px;
+    padding-bottom: 8px;
+    background: linear-gradient(
+      180deg,
+      #F0CDCC 0px,
+      #F5DEDC 180px,
+      #FBF1F1 390px,
+      #FFFFFF 580px
+    );
+    background-repeat: no-repeat;
+    background-color: #FFFFFF;
+  }
+
+  /* ------------------------------------------------------------------------
+     1.5 TARJETAS DOBLES: MODO CHEF Y JUGAR (Paridad 1:1 con distric_mobile)
+     ------------------------------------------------------------------------ */
+  .mhs-quick-cards-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 4px 16px 12px;
+  }
+
+  .mhs-quick-card {
+    border: none;
+    border-radius: 22px;
+    padding: 10px 10px 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mhs-quick-card:active {
+    transform: scale(0.97);
+  }
+
+  .mhs-quick-card.is-chef {
+    background-color: #FBEAD8;
+    box-shadow: 0 4px 12px rgba(168, 36, 26, 0.08);
+  }
+
+  .mhs-quick-card.is-play {
+    background-color: #DEF6E6;
+    box-shadow: 0 4px 12px rgba(21, 122, 66, 0.08);
+  }
+
+  .mhs-quick-card-img-wrap {
+    height: 98px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mhs-quick-card-img {
+    max-height: 98px;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  .mhs-quick-card-label {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.1px;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mhs-quick-card.is-chef .mhs-quick-card-label {
+    color: #A8241A;
+  }
+
+  .mhs-quick-card.is-play .mhs-quick-card-label {
+    color: #157A42;
+  }
+
+  /* Contenedor fullscreen móvil para Modo Chef y Jugar */
+  .mhs-fullscreen-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #111827;
   }
 
   /* ------------------------------------------------------------------------

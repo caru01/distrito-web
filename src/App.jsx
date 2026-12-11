@@ -95,6 +95,8 @@ function App() {
   const [bannerAnnouncement, setBannerAnnouncement] = useState(null);
   const [appBanners, setAppBanners] = useState([]);
   const [appBannerInterval, setAppBannerInterval] = useState(4);
+  const [chefConfig, setChefConfig] = useState(null);
+  const [chefItems, setChefItems] = useState([]);
   const [promoCard, setPromoCard] = useState(null);
   const [promoCards, setPromoCards] = useState([]);
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
@@ -302,6 +304,12 @@ function App() {
           }
           if (data.announcement) {
             setBannerAnnouncement(data.announcement);
+          }
+          if (data.chefConfig) {
+            setChefConfig(data.chefConfig);
+          }
+          if (Array.isArray(data.chefItems)) {
+            setChefItems(data.chefItems);
           }
           if (data.promoCards && Array.isArray(data.promoCards)) {
             setPromoCards(data.promoCards);
@@ -721,7 +729,21 @@ function App() {
           cashAmount: customer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
           source: 'Web'
         },
-        cart: cart.map(({ id, quantity, qty, notes }) => ({ id, quantity: quantity || qty || 1, notes: notes || '' }))
+        cart: cart.map((item) => (item.is_custom ? {
+          id: item.id,
+          quantity: item.quantity || item.qty || 1,
+          notes: item.chef_user_note || '',
+          is_custom: true,
+          title: item.title,
+          category: item.category || 'Modo Chef',
+          base_id: item.base_id,
+          adiciones: item.adiciones || [],
+          modifiers: item.modifiers || [],
+        } : {
+          id: item.id,
+          quantity: item.quantity || item.qty || 1,
+          notes: item.notes || '',
+        }))
       });
       const res = isCustomerLoggedIn && customerAuthFetch
         ? await customerAuthFetch('/checkout', {
@@ -1087,14 +1109,25 @@ function App() {
             appBannerInterval={appBannerInterval}
             announcement={bannerAnnouncement || announcement}
             parsedPromoCards={parsedPromoCards}
+            chefConfig={chefConfig}
+            chefItems={chefItems}
             formatter={formatter}
             isCustomerLoggedIn={isCustomerLoggedIn}
             authCustomer={authCustomer}
             customerAuthFetch={customerAuthFetch}
+            isRestaurantOpen={isOpen}
+            customerName={authCustomer?.name || customer.name || ''}
+            customerPhone={authCustomer?.phone || customer.phone || ''}
             onRequireAuth={() => setIsAuthModalOpen(true)}
             onSelectProduct={(prod) => {
               setSelectedProductDetail(prod);
               setDetailModalQty(1);
+            }}
+            onOpenSchedule={() => setIsScheduleModalOpen(true)}
+            onAddChefToCart={(prod, qty, notes) => addToCart(prod, qty, notes)}
+            onOpenCart={() => {
+              setCheckoutStep(1);
+              setIsCartOpenMobile(true);
             }}
           />
         )}

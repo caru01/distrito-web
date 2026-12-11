@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Flame, Image as ImageIcon, Loader2, Plus, RefreshCw, Star, Trash2, User, X, Zap } from 'lucide-react';
 import { API_URL } from '../config/api';
+import homeCardChefImg from '../assets/mobile/home_card_chef.png';
+import homeCardJugarImg from '../assets/mobile/home_card_jugar.png';
+import ModoChefModal from './ModoChefModal';
+import TriviaGameModal from './TriviaGameModal';
 import './MobileHomeShowcase.css';
 
 const ALLOWED_EMOJIS = ['🔥', '❤️', '😍', '🍔', '👏', '😂'];
@@ -57,14 +61,24 @@ export default function MobileHomeShowcase({
   appBannerInterval = 4,
   announcement = null,
   parsedPromoCards = [],
+  chefConfig = null,
+  chefItems = [],
   formatter,
   isCustomerLoggedIn = false,
   authCustomer = null,
   customerAuthFetch = null,
+  isRestaurantOpen = true,
+  customerName = '',
+  customerPhone = '',
   onRequireAuth,
   onSelectProduct,
+  onOpenSchedule,
+  onAddChefToCart,
+  onOpenCart,
 }) {
   const isMobile = useIsMobileViewport(768);
+  const [chefModalOpen, setChefModalOpen] = useState(false);
+  const [triviaModalOpen, setTriviaModalOpen] = useState(false);
 
   // ---------------- HISTORIAS DE LA COMUNIDAD ----------------
   const [myStories, setMyStories] = useState([]);
@@ -455,6 +469,31 @@ export default function MobileHomeShowcase({
           </div>
         </section>
 
+        {/* 1.5 TARJETAS GRANDES: MODO CHEF Y JUGAR (Paridad 1:1 con distric_mobile) */}
+        <section className="mhs-quick-cards-row" aria-label="Modo Chef y Jugar">
+          <button
+            type="button"
+            className="mhs-quick-card is-chef"
+            onClick={() => setChefModalOpen(true)}
+          >
+            <div className="mhs-quick-card-img-wrap">
+              <img src={homeCardChefImg} alt="Modo Chef" className="mhs-quick-card-img" />
+            </div>
+            <span className="mhs-quick-card-label">Modo Chef</span>
+          </button>
+
+          <button
+            type="button"
+            className="mhs-quick-card is-play"
+            onClick={() => setTriviaModalOpen(true)}
+          >
+            <div className="mhs-quick-card-img-wrap">
+              <img src={homeCardJugarImg} alt="Jugar" className="mhs-quick-card-img" />
+            </div>
+            <span className="mhs-quick-card-label">Jugar</span>
+          </button>
+        </section>
+
         {/* 2. BANNER DE PROMO APP */}
         {currentBanner && (
           <section className="mhs-promo-section" aria-label="Promociones">
@@ -836,6 +875,28 @@ export default function MobileHomeShowcase({
           </form>
         </div>
       )}
+
+      {/* MODAL FULLSCREEN: MODO CHEF 3D */}
+      <ModoChefModal
+        isOpen={chefModalOpen}
+        onClose={() => setChefModalOpen(false)}
+        chefConfig={chefConfig}
+        chefItems={chefItems}
+        formatter={formatter}
+        customerName={customerName || authCustomer?.name || ''}
+        isRestaurantOpen={isRestaurantOpen}
+        onOpenSchedule={onOpenSchedule}
+        onAddChefToCart={onAddChefToCart}
+        onOpenCart={onOpenCart}
+      />
+
+      {/* MODAL FULLSCREEN: JUGAR (TRIVIA DISTRIC HOUSE) */}
+      <TriviaGameModal
+        isOpen={triviaModalOpen}
+        onClose={() => setTriviaModalOpen(false)}
+        formatter={formatter}
+        customerPhone={customerPhone || authCustomer?.phone || ''}
+      />
     </>
   );
 }
