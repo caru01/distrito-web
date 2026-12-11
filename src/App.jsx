@@ -10,7 +10,7 @@ import ScheduleModal from './components/ScheduleModal';
 import AnnouncementModal from './components/AnnouncementModal';
 import CustomerAuthModal from './components/CustomerAuthModal';
 import CustomerAccountDrawer from './components/CustomerAccountDrawer';
-import MobileHomeShowcase from './components/MobileHomeShowcase';
+import MobilePwaExperience from './components/MobilePwaExperience';
 import { useCustomerAuth } from './context/CustomerAuthContext';
 import { buildNewOrderWhatsAppMessage, createWhatsAppUrl } from '@distrito/shared-ui';
 import { applyWebTheme } from './utils/theme';
@@ -73,13 +73,29 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   // UI State
+  const [isMobilePwa, setIsMobilePwa] = useState(() => (
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  ));
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e) => setIsMobilePwa(e.matches);
+    setIsMobilePwa(mq.matches);
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
+
   const [checkoutStep, setCheckoutStep] = useState(1); // 1 = Cart, 2 = Checkout Form
   const { customer: authCustomer, isLoggedIn: isCustomerLoggedIn, authFetch: customerAuthFetch } = useCustomerAuth() || {};
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isAccountDrawerOpen, setIsAccountDrawerOpen] = useState(false);
 
   useEffect(() => {
-    if (!authCustomer) return;
+    if (isMobilePwa || !authCustomer) return;
     setCustomer((prev) => ({
       ...prev,
       name: authCustomer.name || prev.name,
@@ -745,7 +761,7 @@ function App() {
           notes: item.notes || '',
         }))
       });
-      const res = isCustomerLoggedIn && customerAuthFetch
+      const res = !isMobilePwa && isCustomerLoggedIn && customerAuthFetch
         ? await customerAuthFetch('/checkout', {
             method: 'POST',
             body: checkoutPayload,
@@ -882,6 +898,61 @@ function App() {
     <div className="app-container">
       {/* Main Area */}
       <main className="main-content">
+        {isMobilePwa ? (
+          <MobilePwaExperience
+            products={products}
+            categories={categories}
+            activeCategory={activeCategory}
+            setActiveCategory={setActiveCategory}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            appBanners={appBanners}
+            appBannerInterval={appBannerInterval}
+            announcement={bannerAnnouncement || announcement}
+            chefConfig={chefConfig}
+            chefItems={chefItems}
+            settings={settings}
+            logoImg={logoImg}
+            isOpen={isOpen}
+            formatter={formatter}
+            cart={cart}
+            cartTotalItems={cartTotalItems}
+            isCartOpen={isCartOpenMobile}
+            isOverlayOpen={Boolean(isCartOpenMobile || isTrackingOpen || selectedProductDetail || sauceModalProduct || isScheduleModalOpen || isAnnouncementOpen)}
+            customer={customer}
+            setCustomer={setCustomer}
+            latestOrder={latestOrder}
+            onSelectProduct={(prod) => {
+              setSelectedProductDetail(prod);
+              setDetailModalQty(1);
+            }}
+            onQuickAddProduct={(prod) => {
+              if (!isOpen) {
+                setIsScheduleModalOpen(true);
+                return;
+              }
+              if ((prod.track_stock && Number(prod.stock) <= 0) || prod.status === 'Agotado') return;
+              if (isBeverageOrSauce(prod)) {
+                addToCart(prod, 1);
+              } else {
+                setSauceModalProduct({ product: prod, quantity: 1 });
+                setSelectedSauces({});
+              }
+            }}
+            onOpenCart={() => {
+              setCheckoutStep(1);
+              setIsCartOpenMobile(true);
+            }}
+            onOpenSchedule={() => setIsScheduleModalOpen(true)}
+            onOpenTracking={() => setIsTrackingOpen(true)}
+            onTrackCustomOrder={(customOrd) => {
+              setLatestOrder((prev) => ({ ...(prev || {}), ...customOrd, token: '' }));
+              setIsTrackingOpen(true);
+            }}
+            onAddChefToCart={(prod, qty, notes) => addToCart(prod, qty, notes)}
+          />
+        ) : (
+        <>
         {/* Top Navbar Minimalista Premium */}
         <header className="top-navbar">
           <div className="nav-left">
@@ -1100,37 +1171,6 @@ function App() {
             </div>
           </div>
         </section>
-
-        {/* Inicio exclusivo para vista Móvil / PWA (paridad con distric_mobile) */}
-        {!searchQuery.trim() && (
-          <MobileHomeShowcase
-            products={products}
-            appBanners={appBanners}
-            appBannerInterval={appBannerInterval}
-            announcement={bannerAnnouncement || announcement}
-            parsedPromoCards={parsedPromoCards}
-            chefConfig={chefConfig}
-            chefItems={chefItems}
-            formatter={formatter}
-            isCustomerLoggedIn={isCustomerLoggedIn}
-            authCustomer={authCustomer}
-            customerAuthFetch={customerAuthFetch}
-            isRestaurantOpen={isOpen}
-            customerName={authCustomer?.name || customer.name || ''}
-            customerPhone={authCustomer?.phone || customer.phone || ''}
-            onRequireAuth={() => setIsAuthModalOpen(true)}
-            onSelectProduct={(prod) => {
-              setSelectedProductDetail(prod);
-              setDetailModalQty(1);
-            }}
-            onOpenSchedule={() => setIsScheduleModalOpen(true)}
-            onAddChefToCart={(prod, qty, notes) => addToCart(prod, qty, notes)}
-            onOpenCart={() => {
-              setCheckoutStep(1);
-              setIsCartOpenMobile(true);
-            }}
-          />
-        )}
 
         {/* Sección: Información Clave (Minimalista Premium) */}
         <section className="key-info-section" aria-label="Información clave">
@@ -1496,6 +1536,8 @@ function App() {
         </aside>
       )}
     </div>
+        </>
+        )}
 
       {/* Cart Drawer & Overlay (Disponible cuando se toca "Ver pedido" o el icono del carrito) */}
       <div className={`cart-overlay ${isCartOpenMobile ? 'open' : ''}`} onClick={() => setIsCartOpenMobile(false)}></div>
@@ -1938,7 +1980,8 @@ function App() {
             
         </aside>
 
-        {/* PIE DE PÁGINA (FOOTER) MINIMALISTA PREMIUM */}
+        {/* PIE DE PÁGINA (FOOTER) MINIMALISTA PREMIUM (SOLO ESCRITORIO PC) */}
+        {!isMobilePwa && (
         <footer className="site-footer">
           <div className="footer-container">
             <div className="footer-grid">
@@ -2044,6 +2087,7 @@ function App() {
             </div>
           </div>
         </footer>
+        )}
       </main>
 
       {/* MODAL DE ANUNCIO MODERNO Y PROFESIONAL */}

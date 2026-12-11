@@ -47,6 +47,7 @@
   }
 
   .mhs-quick-card {
+    position: relative;
     border: none;
     border-radius: 22px;
     padding: 10px 10px 13px;
@@ -320,7 +321,7 @@
   .mhs-promo-card {
     position: relative;
     width: 100%;
-    height: 216px;
+    height: 272px;
     border-radius: 20px;
     overflow: hidden;
     background: linear-gradient(135deg, #B30401 0%, #7F1D1D 100%);

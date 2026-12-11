@@ -101,6 +101,8 @@ export default function TriviaGameModal({
   onClose,
   formatter,
   customerPhone = '',
+  embedded = false,
+  onPlayingChange,
 }) {
   const userKey = useMemo(() => {
     const digits = String(customerPhone || '').replace(/\D/g, '');
@@ -131,6 +133,10 @@ export default function TriviaGameModal({
       setTotalClubPoints(0);
     }
   }, [pointsStorageKey, isOpen]);
+
+  useEffect(() => {
+    onPlayingChange?.(gameState === 'playing');
+  }, [gameState, onPlayingChange]);
 
   useEffect(() => () => {
     if (nextTimeoutRef.current) clearTimeout(nextTimeoutRef.current);
@@ -252,58 +258,65 @@ export default function TriviaGameModal({
   const currentQuestion = activeQuestions[qIndex] || null;
 
   return (
-    <div className="mhs-fullscreen-modal" role="dialog" aria-modal="true">
-      {/* Cabecera */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          padding: '11px 16px',
-          borderBottom: '1px solid #E5E7EB',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            type="button"
-            onClick={handleBackRequest}
-            style={{
-              width: 35,
-              height: 35,
-              borderRadius: '50%',
-              border: 'none',
-              background: '#F3F4F6',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-            aria-label="Volver"
-          >
-            <ArrowLeft size={18} color="#111827" />
-          </button>
-          <strong style={{ fontSize: 16, fontWeight: 900, color: '#111827' }}>
-            🎮 Trivia Distric House
-          </strong>
-        </div>
+    <div
+      className={embedded ? 'dm-pwa-embedded-tab' : 'mhs-fullscreen-modal'}
+      role={embedded ? 'region' : 'dialog'}
+      aria-modal={embedded ? undefined : 'true'}
+      style={embedded ? { flex: 1, display: 'flex', flexDirection: 'column', background: 'transparent', paddingBottom: 96 } : undefined}
+    >
+      {/* Cabecera (solo en modo modal o cuando hay partida activa) */}
+      {(!embedded || gameState === 'playing') && (
+        <div
+          style={{
+            background: embedded ? 'transparent' : '#FFFFFF',
+            padding: '11px 16px',
+            borderBottom: embedded ? 'none' : '1px solid #E5E7EB',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexShrink: 0,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              onClick={handleBackRequest}
+              style={{
+                width: 35,
+                height: 35,
+                borderRadius: '50%',
+                border: 'none',
+                background: '#F3F4F6',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+              aria-label="Volver"
+            >
+              <ArrowLeft size={18} color="#111827" />
+            </button>
+            <strong style={{ fontSize: 16, fontWeight: 900, color: '#111827' }}>
+              🎮 Trivia Distric House
+            </strong>
+          </div>
 
-        {gameState === 'playing' && (
-          <span
-            style={{
-              padding: '4px 10px',
-              borderRadius: 999,
-              background: '#FEF2F2',
-              color: '#B30401',
-              fontSize: 12,
-              fontWeight: 900,
-            }}
-          >
-            +{roundScore} Pts
-          </span>
-        )}
-      </div>
+          {gameState === 'playing' && (
+            <span
+              style={{
+                padding: '4px 10px',
+                borderRadius: 999,
+                background: '#FEF2F2',
+                color: '#B30401',
+                fontSize: 12,
+                fontWeight: 900,
+              }}
+            >
+              +{roundScore} Pts
+            </span>
+          )}
+        </div>
+      )}
 
       {/* 1. VISTA LOBBY */}
       {gameState === 'lobby' && (

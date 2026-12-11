@@ -160,7 +160,7 @@ export default function OrderTracker({ open, onClose, initialOrder }) {
       <ul>{order.items.map((item, index) => <li key={`${item.title}-${index}`}><span>{item.quantity} × {item.title}</span></li>)}</ul>
       {initialOrder?.whatsappUrl && <a className="tracker-whatsapp" href={initialOrder.whatsappUrl} target="_blank" rel="noreferrer">Reenviar detalle por WhatsApp</a>}
       {finalStatuses.has(status) && token && (
-        <button type="button" style={{ width: '100%', marginTop: '1rem', padding: '12px', background: '#2a2a2a', color: '#fff', border: '1px solid #333', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }} onClick={() => {
+        <button type="button" className="tracker-another-btn" onClick={() => {
           localStorage.removeItem('distrito_latest_order');
           setToken('');
           setOrderId('');
