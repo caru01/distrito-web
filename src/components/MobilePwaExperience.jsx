@@ -885,11 +885,11 @@ export default function MobilePwaExperience({
                     className="mhs-quick-card is-chef"
                     onClick={() => showInfoToast('👨‍🍳 Modo Chef no está disponible todavía. ¡Muy pronto podrás armar tu creación!')}
                   >
-                    <span className="dm-pwa-soon-pill">No disponible</span>
                     <div className="mhs-quick-card-img-wrap">
-                      <img src={homeCardChefImg} alt="Modo Chef" className="mhs-quick-card-img" style={{ opacity: 0.88 }} />
+                      <img src={homeCardChefImg} alt="Modo Chef" className="mhs-quick-card-img" />
                     </div>
                     <span className="mhs-quick-card-label">Modo Chef</span>
+                    <span className="dm-pwa-soon-pill">No disponible</span>
                   </button>
 
                   <button

@@ -880,19 +880,22 @@
     text-align: center;
   }
 
-  /* Etiqueta "No disponible" en tarjeta Modo Chef */
+  /* Etiqueta "No disponible" en tarjeta Modo Chef (por encima de la ilustración 3D) */
   .dm-pwa-soon-pill {
     position: absolute;
     top: 8px;
     right: 8px;
-    padding: 2.5px 7px;
+    z-index: 5;
+    padding: 3px 8px;
     border-radius: 999px;
-    background: rgba(168, 36, 26, 0.14);
-    border: 1px solid rgba(168, 36, 26, 0.25);
+    background: #FFF1F0;
+    border: 1px solid rgba(168, 36, 26, 0.35);
+    box-shadow: 0 2px 6px rgba(168, 36, 26, 0.16);
     color: #A8241A;
-    font-size: 9px;
+    font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.2px;
+    pointer-events: none;
   }
 
   /* ---------------- MODAL SEGUIMIENTO EN TIEMPO REAL AL ESTILO DE LA PÁGINA ---------------- */
