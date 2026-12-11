@@ -57,8 +57,9 @@ export function CustomerAuthProvider({ children }) {
     async (path, options = {}) => {
       const method = (options.method || 'GET').toUpperCase();
       const buildHeaders = () => {
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
         const headers = {
-          'Content-Type': 'application/json',
+          ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
           'X-Client-Platform': 'web',
           ...(options.headers || {}),
         };

@@ -1,0 +1,645 @@
+/* ==========================================================================
+   MOBILE / PWA EXCLUSIVE HOME SHOWCASE (distric_mobile parity)
+   Desktop PC (> 768px) remains 100% untouched.
+   ========================================================================== */
+
+@media (min-width: 769px) {
+  .mhs-mobile-only-root,
+  .mhs-story-modal-backdrop {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Degradado superior continuo de distric_mobile (#F0CDCC -> #F5DEDC -> #FBF1F1 -> #FFFFFF) */
+  .app-container {
+    background: linear-gradient(
+      180deg,
+      #F0CDCC 0px,
+      #F5DEDC 175px,
+      #FBF1F1 375px,
+      #FFFFFF 560px
+    ) !important;
+    background-repeat: no-repeat !important;
+    background-color: #FFFFFF !important;
+  }
+
+  .top-navbar {
+    background: rgba(242, 210, 209, 0.88) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(179, 4, 1, 0.08) !important;
+  }
+
+  .mobile-search-bar-container {
+    background: rgba(246, 222, 220, 0.92) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+  }
+
+  .hero-banner-minimal {
+    background: transparent !important;
+    border-bottom: none !important;
+    padding-bottom: 4px !important;
+  }
+
+  .mhs-mobile-only-root {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    padding-bottom: 6px;
+  }
+
+  /* ------------------------------------------------------------------------
+     1. BANDEJA DE HISTORIAS DE LA COMUNIDAD (24H)
+     ------------------------------------------------------------------------ */
+  .mhs-stories-wrap {
+    padding: 6px 0 10px;
+  }
+
+  .mhs-stories-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px 8px;
+    gap: 8px;
+  }
+
+  .mhs-stories-title-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .mhs-stories-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mhs-stories-24h-pill {
+    padding: 1.5px 6px;
+    border-radius: 8px;
+    background: #FEE2E2;
+    color: #B30401;
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .mhs-stories-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: none;
+    color: #6B7280;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mhs-stories-track {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 2px 16px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mhs-stories-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mhs-story-tile {
+    width: 68px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .mhs-story-ring-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+  }
+
+  .mhs-story-ring {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    padding: 2.6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1.8px solid #D1D5DB;
+    background: transparent;
+  }
+
+  .mhs-story-ring.is-unseen,
+  .mhs-story-ring.is-active-mine {
+    border: none;
+    background: linear-gradient(135deg, #B30401 0%, #EA580C 52%, #D97706 100%);
+  }
+
+  .mhs-story-ring-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #FFFFFF;
+    padding: 2px;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mhs-story-avatar-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mhs-story-avatar-fallback {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FEE2E2, #FECACA);
+    color: #B30401;
+    font-weight: 800;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mhs-story-add-badge {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    background: #B30401;
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .mhs-story-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #111827;
+    max-width: 68px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+
+  .mhs-story-empty-hint {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    padding: 0 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px dashed rgba(179, 4, 1, 0.25);
+    color: #4B5563;
+    font-size: 11.5px;
+    line-height: 1.35;
+    max-width: 225px;
+    flex-shrink: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+     2. CARRUSEL DE BANNER PROMO APP
+     ------------------------------------------------------------------------ */
+  .mhs-promo-section {
+    padding: 4px 16px 10px;
+  }
+
+  .mhs-promo-card {
+    position: relative;
+    width: 100%;
+    height: 216px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #B30401 0%, #7F1D1D 100%);
+    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.12);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .mhs-promo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mhs-promo-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.08) 0%,
+      rgba(0, 0, 0, 0.18) 45%,
+      rgba(0, 0, 0, 0.78) 100%
+    );
+  }
+
+  .mhs-promo-content {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    z-index: 2;
+  }
+
+  .mhs-promo-tag {
+    display: inline-block;
+    padding: 2.5px 8px;
+    border-radius: 5px;
+    background: #D97706;
+    color: #000000;
+    font-size: 9.5px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .mhs-promo-title {
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.25;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .mhs-promo-subtitle {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 12px;
+    font-weight: 500;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ------------------------------------------------------------------------
+     3. CARRUSEL "LO MÁS VENDIDO"
+     ------------------------------------------------------------------------ */
+  .mhs-bestsellers-section {
+    padding: 6px 0 8px;
+  }
+
+  .mhs-bestsellers-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 9px;
+  }
+
+  .mhs-fire-badge {
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+    background: rgba(217, 119, 6, 0.16);
+    color: #D97706;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .mhs-bestsellers-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: -0.3px;
+  }
+
+  .mhs-bestseller-viewport {
+    padding: 0 16px;
+  }
+
+  .mhs-bestseller-card {
+    position: relative;
+    width: 100%;
+    height: 188px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #1F2937;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .mhs-bestseller-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mhs-bestseller-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.18) 0%,
+      rgba(0, 0, 0, 0.04) 42%,
+      rgba(0, 0, 0, 0.82) 100%
+    );
+  }
+
+  .mhs-bestseller-top-badges {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 2;
+  }
+
+  .mhs-rank-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: #D97706;
+    color: #000000;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+
+  .mhs-discount-pill {
+    padding: 3.5px 8px;
+    border-radius: 999px;
+    background: #DC2626;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 900;
+  }
+
+  .mhs-bestseller-footer {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 2;
+  }
+
+  .mhs-bestseller-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mhs-bestseller-name {
+    margin: 0;
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mhs-bestseller-desc {
+    margin: 2px 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mhs-bestseller-price-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .mhs-bestseller-old-price {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 10.5px;
+    text-decoration: line-through;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .mhs-bestseller-price-pill {
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #B30401;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  /* Indicadores (puntos) compartidos */
+  .mhs-dots-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-top: 8px;
+  }
+
+  .mhs-dot {
+    height: 6px;
+    width: 6px;
+    border-radius: 999px;
+    background: #D1D5DB;
+    border: none;
+    padding: 0;
+    transition: all 0.28s ease;
+    cursor: pointer;
+  }
+
+  .mhs-dot.is-active {
+    width: 18px;
+    background: #B30401;
+  }
+
+  /* ------------------------------------------------------------------------
+     4. VISOR FULLSCREEN Y CREADOR DE HISTORIAS (MÓVIL)
+     ------------------------------------------------------------------------ */
+  .mhs-story-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.96);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #FFFFFF;
+    touch-action: manipulation;
+  }
+
+  .mhs-viewer-top {
+    position: relative;
+    z-index: 5;
+    padding: 12px 14px 10px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, transparent 100%);
+  }
+
+  .mhs-progress-bars {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .mhs-progress-seg {
+    flex: 1;
+    height: 2.8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.32);
+    overflow: hidden;
+  }
+
+  .mhs-progress-fill {
+    height: 100%;
+    background: #FFFFFF;
+    transition: width 0.1s linear;
+  }
+
+  .mhs-viewer-author-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mhs-viewer-author-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .mhs-viewer-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .mhs-viewer-media {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .mhs-viewer-bottom {
+    position: relative;
+    z-index: 5;
+    padding: 14px 16px 22px;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mhs-viewer-caption {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #FFFFFF;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+
+  .mhs-reactions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .mhs-emoji-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+
+  .mhs-emoji-btn.is-selected {
+    background: rgba(179, 4, 1, 0.85);
+    border-color: #F59E0B;
+    transform: scale(1.14);
+  }
+
+  .mhs-creator-sheet {
+    margin-top: auto;
+    background: #FFFFFF;
+    color: #111827;
+    border-radius: 22px 22px 0 0;
+    padding: 18px 18px 26px;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}

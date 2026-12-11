@@ -10,6 +10,7 @@ import ScheduleModal from './components/ScheduleModal';
 import AnnouncementModal from './components/AnnouncementModal';
 import CustomerAuthModal from './components/CustomerAuthModal';
 import CustomerAccountDrawer from './components/CustomerAccountDrawer';
+import MobileHomeShowcase from './components/MobileHomeShowcase';
 import { useCustomerAuth } from './context/CustomerAuthContext';
 import { buildNewOrderWhatsAppMessage, createWhatsAppUrl } from '@distrito/shared-ui';
 import { applyWebTheme } from './utils/theme';
@@ -91,6 +92,9 @@ function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [announcement, setAnnouncement] = useState(null);
+  const [bannerAnnouncement, setBannerAnnouncement] = useState(null);
+  const [appBanners, setAppBanners] = useState([]);
+  const [appBannerInterval, setAppBannerInterval] = useState(4);
   const [promoCard, setPromoCard] = useState(null);
   const [promoCards, setPromoCards] = useState([]);
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
@@ -289,6 +293,15 @@ function App() {
           setProducts(data.products || []);
           if (data.categories) {
             setCategoriesData(data.categories);
+          }
+          if (Array.isArray(data.appBanners)) {
+            setAppBanners(data.appBanners);
+          }
+          if (Number(data.appBannerInterval) > 0) {
+            setAppBannerInterval(Number(data.appBannerInterval));
+          }
+          if (data.announcement) {
+            setBannerAnnouncement(data.announcement);
           }
           if (data.promoCards && Array.isArray(data.promoCards)) {
             setPromoCards(data.promoCards);
@@ -1065,6 +1078,26 @@ function App() {
             </div>
           </div>
         </section>
+
+        {/* Inicio exclusivo para vista Móvil / PWA (paridad con distric_mobile) */}
+        {!searchQuery.trim() && (
+          <MobileHomeShowcase
+            products={products}
+            appBanners={appBanners}
+            appBannerInterval={appBannerInterval}
+            announcement={bannerAnnouncement || announcement}
+            parsedPromoCards={parsedPromoCards}
+            formatter={formatter}
+            isCustomerLoggedIn={isCustomerLoggedIn}
+            authCustomer={authCustomer}
+            customerAuthFetch={customerAuthFetch}
+            onRequireAuth={() => setIsAuthModalOpen(true)}
+            onSelectProduct={(prod) => {
+              setSelectedProductDetail(prod);
+              setDetailModalQty(1);
+            }}
+          />
+        )}
 
         {/* Sección: Información Clave (Minimalista Premium) */}
         <section className="key-info-section" aria-label="Información clave">
