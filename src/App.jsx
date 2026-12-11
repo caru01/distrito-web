@@ -1295,6 +1295,24 @@ function App() {
                     Sin Imagen
                   </div>
                   {soldOut && <span className="sold-out-label">AGOTADO</span>}
+                  {!soldOut && product.has_discount && Number(product.original_price) > Number(product.price) && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '10px',
+                      left: '10px',
+                      background: 'linear-gradient(135deg, #DC2626, #B30401)',
+                      color: '#FFFFFF',
+                      fontWeight: 900,
+                      fontSize: '0.78rem',
+                      padding: '4px 9px',
+                      borderRadius: '999px',
+                      boxShadow: '0 3px 10px rgba(0, 0, 0, 0.35)',
+                      letterSpacing: '0.3px',
+                      zIndex: 2
+                    }}>
+                      -{product.discount_percent || Math.round(((Number(product.original_price) - Number(product.price)) / Number(product.original_price)) * 100)}% OFF
+                    </span>
+                  )}
                 </div>
                 <div className="product-info">
                   <h3 className="product-title">{product.title}</h3>
@@ -1325,7 +1343,16 @@ function App() {
                   </div>
                   <p className="product-desc">{product.description}</p>
                   <div className="product-footer">
-                    <span className="product-price">{formatter.format(product.price)}</span>
+                    {product.has_discount && Number(product.original_price) > Number(product.price) ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
+                        <span style={{ fontSize: '0.76rem', color: '#9CA3AF', textDecoration: 'line-through', fontWeight: 600 }}>
+                          {formatter.format(product.original_price)}
+                        </span>
+                        <span className="product-price">{formatter.format(product.price)}</span>
+                      </div>
+                    ) : (
+                      <span className="product-price">{formatter.format(product.price)}</span>
+                    )}
                     {cartItem ? (
                       <div className="product-qty-controls">
                         <button className="qty-btn-sm" onClick={() => updateQty(product.id, -1)}><Minus size={16}/></button>
@@ -2059,8 +2086,25 @@ function App() {
               </div>
 
               <h2 className="product-detail-title">{selectedProductDetail.title}</h2>
-              <div className="product-detail-price-main">
-                {formatter.format(selectedProductDetail.price)}
+              <div className="product-detail-price-main" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <span>{formatter.format(selectedProductDetail.price)}</span>
+                {selectedProductDetail.has_discount && Number(selectedProductDetail.original_price) > Number(selectedProductDetail.price) && (
+                  <>
+                    <span style={{ fontSize: '0.95rem', color: '#9CA3AF', textDecoration: 'line-through', fontWeight: 600 }}>
+                      {formatter.format(selectedProductDetail.original_price)}
+                    </span>
+                    <span style={{
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      background: 'rgba(220, 38, 38, 0.14)',
+                      color: '#EF4444'
+                    }}>
+                      -{selectedProductDetail.discount_percent || Math.round(((Number(selectedProductDetail.original_price) - Number(selectedProductDetail.price)) / Number(selectedProductDetail.original_price)) * 100)}% OFF
+                    </span>
+                  </>
+                )}
               </div>
 
               {/* Caja de Descripción Completa y Detallada */}
