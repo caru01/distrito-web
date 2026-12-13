@@ -635,9 +635,9 @@ export default function MobilePwaExperience({
 
         <div className="dm-pwa-pcard-body">
           <h4 className="dm-pwa-pcard-title">{product.title}</h4>
-          {!isCompact && (
+          {!isCompact && String(product.description || '').trim() && (
             <p className="dm-pwa-pcard-desc">
-              {product.description || 'Preparado al instante con ingredientes frescos.'}
+              {product.description}
             </p>
           )}
           <div className="dm-pwa-pcard-foot">

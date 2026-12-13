@@ -11,6 +11,7 @@ import AnnouncementModal from './components/AnnouncementModal';
 import CustomerAuthModal from './components/CustomerAuthModal';
 import CustomerAccountDrawer from './components/CustomerAccountDrawer';
 import MobilePwaExperience from './components/MobilePwaExperience';
+import CartUpsellCarousel from './components/CartUpsellCarousel';
 import { useCustomerAuth } from './context/CustomerAuthContext';
 import { buildNewOrderWhatsAppMessage, createWhatsAppUrl } from '@distrito/shared-ui';
 import { applyWebTheme } from './utils/theme';
@@ -285,6 +286,8 @@ function App() {
 
   const hasAutoShownClosedModal = useRef(false);
   const cashInputRef = useRef(null);
+  const isMountedRef = useRef(true);
+  const hasCompletedInitialLoadRef = useRef(false);
   const lastInitEtagRef = useRef('');
   const inFlightInitRef = useRef(false);
   const pendingFreshInitRef = useRef(false);
@@ -297,12 +300,12 @@ function App() {
   };
 
   useEffect(() => {
-    let isMounted = true;
+    isMountedRef.current = true;
     let sseDebounceTimer = null;
 
     const refreshSchedule = () => fetch(`${API_URL}/horarios/status`)
       .then(res => res.json()).then(data => {
-        if (!isMounted) return;
+        if (!isMountedRef.current) return;
         setHorariosStatus(data);
         if (data && data.isOpen === false && !hasAutoShownClosedModal.current) {
           hasAutoShownClosedModal.current = true;
@@ -310,7 +313,7 @@ function App() {
         }
       })
       .catch(() => {
-        if (isMounted) {
+        if (isMountedRef.current) {
           setHorariosStatus({ isOpen: false, statusText: 'No fue posible validar el horario' });
         }
       });
@@ -320,7 +323,7 @@ function App() {
       fetch(`${API_URL}/announcement?returning=${returning}`, { cache: 'no-store' })
         .then((response) => response.json())
         .then((campaign) => {
-          if (!isMounted) return;
+          if (!isMountedRef.current) return;
           if (Array.isArray(campaign.promoCards)) {
             setPromoCards(campaign.promoCards);
             setPromoCard(campaign.promoCards.length > 0 ? campaign.promoCards[0] : null);
@@ -356,7 +359,7 @@ function App() {
     };
 
     const applyInitPayload = (data) => {
-      if (!isMounted || data?.status !== 'ok') return;
+      if (!isMountedRef.current || data?.status !== 'ok') return;
       const nextProducts = Array.isArray(data.products) ? data.products : [];
       const nextProductsMap = new Map(nextProducts.map((p) => [String(p.id), p]));
 
@@ -460,10 +463,11 @@ function App() {
         }
       } finally {
         inFlightInitRef.current = false;
-        if (isInitial && isMounted) {
+        if (!hasCompletedInitialLoadRef.current && isMountedRef.current) {
+          hasCompletedInitialLoadRef.current = true;
           setLoading(false);
         }
-        if (pendingFreshInitRef.current && isMounted) {
+        if (pendingFreshInitRef.current && isMountedRef.current) {
           pendingFreshInitRef.current = false;
           fetchCatalogInit({ forceFresh: true });
         }
@@ -512,7 +516,7 @@ function App() {
     window.addEventListener('focus', handleWindowFocus);
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
       clearInterval(scheduleTimer);
       clearInterval(catalogFallbackTimer);
       if (sseDebounceTimer) clearTimeout(sseDebounceTimer);
@@ -1730,28 +1734,39 @@ function App() {
                   <p>Tu carrito está vacío. ¡Agrega algunos productos!</p>
                 </div>
               ) : (
-                cart.map(item => (
-                  <div key={item.id} className="cart-item">
-                    {item.image ? (
-                      <img src={item.image} alt={item.title} className="cart-item-img" loading="lazy" decoding="async" />
-                    ) : (
-                      <div className="cart-item-img placeholder"></div>
-                    )}
-                    <div className="cart-item-details">
-                      <h4 className="cart-item-title">{item.title}</h4>
-                      {item.notes && <div className="cart-item-notes">📝 {item.notes}</div>}
-                      <p className="cart-item-price">{formatter.format(item.price)}</p>
-                      <div className="cart-item-actions">
-                        <div className="cart-qty-pill">
-                          <button className="qty-btn" onClick={() => updateQty(item.id, -1, item.notes)}><Minus size={14} /></button>
-                          <span className="qty">{item.qty}</span>
-                          <button className="qty-btn" onClick={() => updateQty(item.id, 1, item.notes)}><Plus size={14} /></button>
+                <>
+                  {cart.map(item => (
+                    <div key={`${item.id}-${item.notes || ''}`} className="cart-item">
+                      {item.image ? (
+                        <img src={item.image} alt={item.title} className="cart-item-img" loading="lazy" decoding="async" />
+                      ) : (
+                        <div className="cart-item-img placeholder"></div>
+                      )}
+                      <div className="cart-item-details">
+                        <h4 className="cart-item-title">{item.title}</h4>
+                        {item.notes && <div className="cart-item-notes">📝 {item.notes}</div>}
+                        <p className="cart-item-price">{formatter.format(item.price)}</p>
+                        <div className="cart-item-actions">
+                          <div className="cart-qty-pill">
+                            <button className="qty-btn" onClick={() => updateQty(item.id, -1, item.notes)}><Minus size={14} /></button>
+                            <span className="qty">{item.qty}</span>
+                            <button className="qty-btn" onClick={() => updateQty(item.id, 1, item.notes)}><Plus size={14} /></button>
+                          </div>
+                          <button className="delete-btn" onClick={() => removeItem(item.id)}><Trash2 size={16} /></button>
                         </div>
-                        <button className="delete-btn" onClick={() => removeItem(item.id)}><Trash2 size={16} /></button>
                       </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                  {isMobilePwa && (
+                    <CartUpsellCarousel
+                      products={products}
+                      cart={cart}
+                      isOpen={Boolean(isCartOpenMobile && checkoutStep === 1)}
+                      formatter={formatter}
+                      onAddProduct={(item) => addToCart(item, 1)}
+                    />
+                  )}
+                </>
               )}
             </div>
           )}
@@ -2376,13 +2391,15 @@ function App() {
                 )}
               </div>
 
-              {/* Caja de Descripción Completa y Detallada */}
-              <div className="product-detail-desc-box">
-                <h4 className="product-detail-desc-label">DESCRIPCIÓN</h4>
-                <p className="product-detail-desc-text">
-                  {selectedProductDetail.description || 'Hamburguesa artesanal preparada al instante con ingredientes 100% frescos y seleccionados de primera calidad.'}
-                </p>
-              </div>
+              {/* Caja de Descripción Completa y Detallada (solo si el producto tiene descripción) */}
+              {String(selectedProductDetail.description || '').trim() && (
+                <div className="product-detail-desc-box">
+                  <h4 className="product-detail-desc-label">DESCRIPCIÓN</h4>
+                  <p className="product-detail-desc-text">
+                    {selectedProductDetail.description}
+                  </p>
+                </div>
+              )}
 
               {/* Barra de acción: Selector de cantidad + Botón Agregar */}
               <div className="product-detail-footer">

@@ -1,0 +1,221 @@
+.pwa-cart-upsell {
+  margin-top: 1.15rem;
+  padding: 0.9rem 0.85rem 0.95rem;
+  background: linear-gradient(180deg, #FFF7F6 0%, #FFFFFF 100%);
+  border: 1px solid #F3D5D3;
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(179, 4, 1, 0.06);
+}
+
+.pwa-cart-upsell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  padding: 0 0.15rem;
+}
+
+.pwa-cart-upsell-titles {
+  min-width: 0;
+}
+
+.pwa-cart-upsell-title {
+  margin: 0;
+  font-family: var(--font-title, 'Montserrat', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #18181B;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.pwa-cart-upsell-subtitle {
+  margin: 0.18rem 0 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #71717A;
+  line-height: 1.25;
+}
+
+.pwa-cart-upsell-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+.pwa-cart-upsell-nav-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid #F1C9C7;
+  background-color: #FFFFFF;
+  color: #B30401;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 1px 4px rgba(179, 4, 1, 0.08);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.pwa-cart-upsell-nav-btn:hover {
+  background-color: #FFF1F0;
+}
+
+.pwa-cart-upsell-nav-btn:active {
+  transform: scale(0.9);
+  background-color: #FEE2E2;
+}
+
+.pwa-cart-upsell-track {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 0.1rem 0.3rem;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-behavior: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pwa-cart-upsell-track.is-dragging {
+  cursor: grabbing;
+}
+
+.pwa-cart-upsell-track::-webkit-scrollbar {
+  display: none;
+}
+
+.pwa-cart-upsell-card {
+  flex: 0 0 134px;
+  width: 134px;
+  background-color: #FFFFFF;
+  border: 1px solid #EAEAEA;
+  border-radius: 14px;
+  padding: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  position: relative;
+}
+
+.pwa-cart-upsell-card.in-cart {
+  border-color: rgba(179, 4, 1, 0.38);
+  background-color: #FFFCFC;
+}
+
+.pwa-cart-upsell-media {
+  position: relative;
+  width: 100%;
+  height: 76px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #F8F4F4 0%, #F1F1F4 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.48rem;
+}
+
+.pwa-cart-upsell-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.pwa-cart-upsell-emoji {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.pwa-cart-upsell-qty-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: #B30401;
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(179, 4, 1, 0.32);
+}
+
+.pwa-cart-upsell-discount-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background-color: #16A34A;
+  color: #FFFFFF;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.pwa-cart-upsell-name {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-title, 'Montserrat', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #18181B;
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 1.9em;
+}
+
+.pwa-cart-upsell-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-top: auto;
+}
+
+.pwa-cart-upsell-price {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #B30401;
+  white-space: nowrap;
+}
+
+.pwa-cart-upsell-add-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background-color: #B30401;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(179, 4, 1, 0.25);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.pwa-cart-upsell-add-btn:active {
+  transform: scale(0.9);
+  background-color: #8F0300;
+}
