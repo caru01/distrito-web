@@ -2,21 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import './CartUpsellCarousel.css';
 
-const BEVERAGE_RE = /bebida|gaseosa|jugo|agua|kola|postob[oó]n|pepsi|coca|cola|sprite|quatro|hit|manzana|uva|cerveza|malta|limonada|t[eé]\b/i;
-const ADICIONAL_RE = /adicional|acompa[ñn]ante|salsa|porci[oó]n/i;
+const BEVERAGE_CATEGORY_RE = /^(bebidas?|gaseosas?|jugos?|refrescos?)$/i;
+const ADICIONAL_CATEGORY_RE = /^(adicional(es)?|adiciones|salsas?|extras?)$/i;
 
 function isBeverageProduct(product) {
   if (!product) return false;
-  const cat = String(product.category || '');
-  const title = String(product.title || '');
-  return BEVERAGE_RE.test(cat) || BEVERAGE_RE.test(title);
+  const cat = String(product.category || '').trim();
+  return BEVERAGE_CATEGORY_RE.test(cat);
 }
 
 function isAddonProduct(product) {
   if (!product) return false;
-  const cat = String(product.category || '');
-  const title = String(product.title || '');
-  return ADICIONAL_RE.test(cat) || ADICIONAL_RE.test(title);
+  const cat = String(product.category || '').trim();
+  return ADICIONAL_CATEGORY_RE.test(cat);
 }
 
 function getFallbackEmoji(product) {
