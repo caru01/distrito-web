@@ -283,7 +283,7 @@ export default function Rastrear() {
                   <div style={{ position: 'absolute', top: 18, left: '10%', right: '10%', height: 2, backgroundColor: '#1E1E1E', zIndex: 0 }} />
                   <div style={{
                     position: 'absolute', top: 18, left: '10%', height: 2,
-                    width: `${Math.max(0, currentIndex / (steps.length - 1)) * 80}%`,
+                    width: `${Math.min(1, Math.max(0, currentIndex / Math.max(1, steps.length - 1))) * 80}%`,
                     backgroundColor: '#D4A017', zIndex: 1, transition: 'width 0.5s ease',
                   }} />
                   {steps.map((step, index) => {

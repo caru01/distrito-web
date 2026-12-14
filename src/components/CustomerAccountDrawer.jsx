@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
 
 export default function CustomerAccountDrawer({ isOpen, onClose, onSelectAddress }) {
@@ -11,6 +11,13 @@ export default function CustomerAccountDrawer({ isOpen, onClose, onSelectAddress
   const [addrBarrio, setAddrBarrio] = useState('Valledupar');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (customer) {
+      setName(customer.name || '');
+      setPhone(String(customer.phone || '').replace(/\D/g, '').replace(/^57(\d{10})$/, '$1'));
+    }
+  }, [customer]);
 
   if (!isOpen || !customer) return null;
 

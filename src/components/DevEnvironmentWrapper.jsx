@@ -263,8 +263,9 @@ export default function DevEnvironmentWrapper({ children }) {
               📱 VISTA DEL CLIENTE (MÓVIL)
             </div>
             
-            {/* Marco iPhone */}
+            {/* Marco iPhone (Edge-to-Edge real para que el degradado superior llegue hasta arriba) */}
             <div style={{
+              position: 'relative',
               width: '400px',
               height: '820px',
               borderRadius: '48px',
@@ -273,36 +274,41 @@ export default function DevEnvironmentWrapper({ children }) {
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: '#000000'
+              backgroundColor: '#F0CDCC'
             }}>
-              {/* Barra de Estado Superior iPhone (Status Bar + Dynamic Island) */}
+              {/* Barra de Estado Superior iPhone flotante transparente sobre el degradado */}
               <div style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
                 height: '38px',
-                minHeight: '38px',
-                backgroundColor: '#000000',
+                backgroundColor: 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '0 22px',
-                color: '#FFFFFF',
+                color: '#111827',
                 fontSize: '12px',
                 fontWeight: '700',
-                userSelect: 'none'
+                userSelect: 'none',
+                pointerEvents: 'none',
+                zIndex: 10
               }}>
                 <span>9:41</span>
                 {/* Dynamic Island */}
                 <div style={{
                   width: '96px',
                   height: '22px',
-                  backgroundColor: '#161616',
+                  backgroundColor: '#111111',
                   borderRadius: '14px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '6px'
                 }}>
-                  <div style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#080808' }} />
+                  <div style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#050505' }} />
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#1E293B' }} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px' }}>
                   <span>5G</span>
@@ -310,10 +316,10 @@ export default function DevEnvironmentWrapper({ children }) {
                 </div>
               </div>
 
-              {/* Iframe aislado para que se activen las media queries móviles reales */}
+              {/* Iframe aislado desde y=0 hasta arriba de la pantalla */}
               <iframe
                 src="/?frame=mobile"
-                style={{ flex: 1, width: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
+                style={{ flex: 1, width: '100%', border: 'none', backgroundColor: '#F0CDCC' }}
                 title="Vista Móvil del Cliente"
               />
 
@@ -461,6 +467,7 @@ export default function DevEnvironmentWrapper({ children }) {
             backgroundColor: '#070707'
           }}>
             <div style={{
+              position: 'relative',
               width: '400px',
               height: '820px',
               borderRadius: '48px',
@@ -469,35 +476,40 @@ export default function DevEnvironmentWrapper({ children }) {
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
-              backgroundColor: '#000000'
+              backgroundColor: '#F0CDCC'
             }}>
-              {/* Barra de Estado Superior iPhone */}
+              {/* Barra de Estado Superior iPhone flotante transparente sobre el degradado */}
               <div style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
                 height: '38px',
-                minHeight: '38px',
-                backgroundColor: '#000000',
+                backgroundColor: 'transparent',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '0 22px',
-                color: '#FFFFFF',
+                color: '#111827',
                 fontSize: '12px',
                 fontWeight: '700',
-                userSelect: 'none'
+                userSelect: 'none',
+                pointerEvents: 'none',
+                zIndex: 10
               }}>
                 <span>9:41</span>
                 <div style={{
                   width: '96px',
                   height: '22px',
-                  backgroundColor: '#161616',
+                  backgroundColor: '#111111',
                   borderRadius: '14px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '6px'
                 }}>
-                  <div style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#080808' }} />
+                  <div style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#050505' }} />
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#1E293B' }} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px' }}>
                   <span>5G</span>
@@ -505,10 +517,10 @@ export default function DevEnvironmentWrapper({ children }) {
                 </div>
               </div>
 
-              {/* Iframe con viewport móvil real de 400px */}
+              {/* Iframe con viewport móvil real de 400px desde el borde superior */}
               <iframe
                 src="/?frame=mobile"
-                style={{ flex: 1, width: '100%', border: 'none', backgroundColor: '#FFFFFF' }}
+                style={{ flex: 1, width: '100%', border: 'none', backgroundColor: '#F0CDCC' }}
                 title="Vista Móvil de la Tienda"
               />
 

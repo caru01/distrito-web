@@ -44,6 +44,15 @@ function recordAnnouncement(id, action) {
   fetch(`${API_URL}/announcements/${id}/${action}`, { method: 'POST', keepalive: true }).catch(() => {});
 }
 
+function safeExternalHttpsUrl(raw) {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^(javascript|data|vbscript|file):/i.test(val)) return '';
+  if (/^https?:\/\//i.test(val)) return val.replace(/^http:\/\//i, 'https://');
+  if (val.startsWith('/')) return val;
+  return `https://${val}`;
+}
+
 function trackingOrderFromUrl() {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
@@ -677,7 +686,12 @@ function App() {
     }).filter(item => item.qty > 0));
   };
 
-  const removeItem = (id) => setCart(prev => prev.filter(item => item.id !== id));
+  const removeItem = (id, notes = undefined) => setCart(prev => prev.filter(item => {
+    if (notes !== undefined) {
+      return !(item.id === id && (item.notes || '') === (notes || ''));
+    }
+    return item.id !== id;
+  }));
 
   useEffect(() => {
     if (cart.length === 0 && checkoutStep > 1) {
@@ -768,6 +782,12 @@ function App() {
     const item = currentProductAdicionales.find(s => s.id === id);
     return sum + (item ? (Number(item.price) || 0) * qty : 0);
   }, 0);
+
+  const closeSauceModal = () => {
+    setSauceModalProduct(null);
+    setSelectedSauces({});
+    setProductNotes('');
+  };
 
   const confirmAddWithSauces = () => {
     if (!sauceModalProduct) return;
@@ -1752,7 +1772,7 @@ function App() {
                             <span className="qty">{item.qty}</span>
                             <button className="qty-btn" onClick={() => updateQty(item.id, 1, item.notes)}><Plus size={14} /></button>
                           </div>
-                          <button className="delete-btn" onClick={() => removeItem(item.id)}><Trash2 size={16} /></button>
+                          <button className="delete-btn" onClick={() => removeItem(item.id, item.notes)}><Trash2 size={16} /></button>
                         </div>
                       </div>
                     </div>
@@ -2232,13 +2252,13 @@ function App() {
                     </div>
                   </div>
                 )}
-                {settings.facebook_url && (
+                {safeExternalHttpsUrl(settings.facebook_url) && (
                   <div className="footer-info-item">
                     <Facebook size={16} className="footer-info-icon" />
                     <div>
                       <strong>Facebook:</strong>
                       <p>
-                        <a href={settings.facebook_url} target="_blank" rel="noreferrer" className="footer-phone-link">
+                        <a href={safeExternalHttpsUrl(settings.facebook_url)} target="_blank" rel="noopener noreferrer" className="footer-phone-link">
                           Distric House
                         </a>
                       </p>
@@ -2276,8 +2296,31 @@ function App() {
           markAnnouncementSeen(item);
           recordAnnouncement(item.id, 'click');
           setIsAnnouncementOpen(false);
-          if (item.cta_url && item.cta_url !== '/' && item.cta_url !== window.location.pathname) {
-            window.location.assign(item.cta_url);
+          const rawUrl = String(item.cta_url || '').trim();
+          if (!rawUrl || rawUrl === '/') return;
+          const prodMatch = rawUrl.match(/^\/producto\/([^/?#]+)/i);
+          if (prodMatch?.[1]) {
+            const targetProd = products.find((p) => String(p.id) === decodeURIComponent(prodMatch[1]));
+            if (targetProd) {
+              setSelectedProductDetail(targetProd);
+              setDetailModalQty(1);
+            }
+            return;
+          }
+          const catMatch = rawUrl.match(/^\/categoria\/([^/?#]+)/i);
+          if (catMatch?.[1]) {
+            const slug = decodeURIComponent(catMatch[1]).replace(/[-_]+/g, ' ').toLowerCase().trim();
+            const targetCat = categories.find((c) => c.name.toLowerCase().includes(slug));
+            if (targetCat) {
+              setActiveCategory(targetCat.id);
+              categoriesRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }
+            return;
+          }
+          if (rawUrl.startsWith('/') && !rawUrl.startsWith('//') && rawUrl !== window.location.pathname) {
+            window.location.assign(rawUrl);
+          } else if (/^https:\/\//i.test(rawUrl)) {
+            window.open(rawUrl, '_blank', 'noopener,noreferrer');
           }
         }}
       />
@@ -2358,7 +2401,7 @@ function App() {
             <div className="product-detail-body">
               <div className="product-detail-meta">
                 <span className="product-detail-category-badge">
-                  {categoriesData.find(c => c.id === selectedProductDetail.category_id)?.name || 'Especialidad'}
+                  {selectedProductDetail.category || categoriesData.find(c => c.id === selectedProductDetail.category_id)?.name || 'Especialidad'}
                 </span>
                 {selectedProductDetail.rating_count > 0 && (
                   <div className="product-detail-rating">
@@ -2469,7 +2512,7 @@ function App() {
       {sauceModalProduct && (
         <div 
           className="sauce-modal-overlay" 
-          onClick={skipSaucesAndAdd}
+          onClick={closeSauceModal}
           role="dialog"
           aria-modal="true"
         >
@@ -2479,7 +2522,7 @@ function App() {
           >
             <button 
               className="sauce-modal-close-btn" 
-              onClick={skipSaucesAndAdd}
+              onClick={closeSauceModal}
               aria-label="Cerrar modal"
             >
               <X size={18} />
@@ -2588,8 +2631,8 @@ function App() {
         defaultLogo={logoImg}
       />
 
-      {/* BARRA INFERIOR FLOTANTE ("VER PEDIDO") */}
-      {cartTotalItems > 0 && !isCartOpenMobile && !selectedProductDetail && !sauceModalProduct && (
+      {/* BARRA INFERIOR FLOTANTE ("VER PEDIDO") - Solo fuera de la experiencia MobilePwa que usa su propia pestaña lateral y barra inferior */}
+      {!isMobilePwa && cartTotalItems > 0 && !isCartOpenMobile && !selectedProductDetail && !sauceModalProduct && (
         <aside 
           className="mobile-cart-bar floating-order-bar" 
           onClick={() => setIsCartOpenMobile(true)}

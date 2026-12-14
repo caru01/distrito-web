@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 // Pila global de modales abiertos
 const modalStack = [];
 let capacitorListenerAttached = false;
-let isInternalBack = false;
+let internalBackCount = 0;
 
 // Inicializa el listener nativo de Capacitor si está presente en el entorno
 function setupCapacitorListener() {
@@ -69,8 +69,8 @@ export function useBackModal(isOpen, onClose, modalKey = 'schedule-modal') {
     }
 
     const handlePopState = () => {
-      if (isInternalBack) {
-        isInternalBack = false;
+      if (internalBackCount > 0) {
+        internalBackCount = Math.max(0, internalBackCount - 1);
         return;
       }
 
@@ -98,10 +98,15 @@ export function useBackModal(isOpen, onClose, modalKey = 'schedule-modal') {
       // retirar el estado del historial para mantenerlo limpio
       if (historyPushedRef.current) {
         historyPushedRef.current = false;
-        isInternalBack = true;
+        internalBackCount += 1;
+        setTimeout(() => {
+          internalBackCount = Math.max(0, internalBackCount - 1);
+        }, 350);
         try {
           window.history.back();
-        } catch (e) {}
+        } catch (e) {
+          internalBackCount = Math.max(0, internalBackCount - 1);
+        }
       }
     };
   }, [isOpen, modalKey]);

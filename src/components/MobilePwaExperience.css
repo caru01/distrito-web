@@ -22,6 +22,21 @@
 }
 
 @media (max-width: 768px) {
+  /* Extender el color inicial del degradado hasta el borde superior físico del navegador / notch / status bar */
+  html,
+  body {
+    background-color: #F0CDCC !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .app-container,
+  .main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: #FFFFFF !important;
+  }
+
   /* En móvil / PWA ocultamos la barra flotante antigua porque usamos la "Tirita" oficial + Bottom Nav de distric_mobile */
   .mobile-cart-bar.floating-order-bar {
     display: none !important;
@@ -36,6 +51,8 @@
     position: relative;
     min-height: 100dvh;
     width: 100%;
+    margin: 0;
+    padding-top: 0;
     background-color: #FFFFFF;
     color: #111827;
     font-family: 'Montserrat', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -43,13 +60,13 @@
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
-  /* Degradado superior continuo original de distric_mobile (#F0CDCC -> #F5DEDC -> #FBF1F1 -> #FFFFFF) */
+  /* Degradado superior continuo original de distric_mobile llegando hasta el borde superior total (0px / notch) */
   .dm-pwa-top-gradient {
     position: absolute;
-    top: 0;
+    top: calc(-1 * env(safe-area-inset-top, 0px));
     left: 0;
     right: 0;
-    height: 410px;
+    height: calc(420px + env(safe-area-inset-top, 0px));
     background: linear-gradient(
       180deg,
       #F0CDCC 0%,
@@ -62,7 +79,7 @@
   }
 
   .dm-pwa-top-gradient.is-compact {
-    height: 190px;
+    height: calc(195px + env(safe-area-inset-top, 0px));
   }
 
   .dm-pwa-content-layer {
@@ -72,12 +89,16 @@
 
   /* ---------------- CABECERA SUPERIOR (AppBar de distric_mobile) ---------------- */
   .dm-pwa-appbar {
-    padding: max(10px, env(safe-area-inset-top)) 16px 4px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     min-height: 44px;
+  }
+
+  .dm-pwa-root.in-dev-frame .dm-pwa-appbar {
+    padding-top: 42px;
   }
 
   .dm-pwa-brand-logo {

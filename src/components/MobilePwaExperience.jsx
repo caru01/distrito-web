@@ -688,8 +688,27 @@ export default function MobilePwaExperience({
     return list;
   }, [storyGroups, communityFeedTab]);
 
+  const isDevMobileFrame = typeof window !== 'undefined' && window.location.search.includes('frame=mobile');
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const tone = activeTab === 'comunidad' ? '#0F172A' : '#F0CDCC';
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    metas.forEach((m) => {
+      if (!m.media || m.media.includes('max-width')) {
+        m.setAttribute('content', tone);
+      }
+    });
+    document.documentElement.style.backgroundColor = tone;
+    document.body.style.backgroundColor = tone;
+    return () => {
+      document.documentElement.style.backgroundColor = '';
+      document.body.style.backgroundColor = '';
+    };
+  }, [activeTab]);
+
   return (
-    <div className="dm-pwa-root">
+    <div className={`dm-pwa-root ${isDevMobileFrame ? 'in-dev-frame' : ''}`}>
       {/* Degradado superior continuo igual a HomeScreen de distric_mobile */}
       <div className={`dm-pwa-top-gradient ${activeTab !== 'menu' || isSearching ? 'is-compact' : ''}`} />
 

@@ -3,8 +3,8 @@
   "short_name": "Distric House",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#B30401",
+  "background_color": "#F0CDCC",
+  "theme_color": "#F0CDCC",
   "icons": [
     {
       "src": "/icon-192.png",
