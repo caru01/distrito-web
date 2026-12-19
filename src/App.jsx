@@ -15,6 +15,7 @@ import CartUpsellCarousel from './components/CartUpsellCarousel';
 import { useCustomerAuth } from './context/CustomerAuthContext';
 import { buildNewOrderWhatsAppMessage, createWhatsAppUrl } from '@distrito/shared-ui';
 import { applyWebTheme } from './utils/theme';
+import { smartTitleCase, smartAddressCase, smartSentenceCase } from './utils/textFormat';
 
 function announcementStorageKey(announcement) {
   return `distrito_announcement_${announcement.id}_${announcement.updated_at || 'current'}`;
@@ -53,6 +54,35 @@ function safeExternalHttpsUrl(raw) {
   return `https://${val}`;
 }
 
+function formatPrepTimeLabel(raw, fallback = '30 - 45 min') {
+  const text = String(raw || '').trim();
+  if (!text) return fallback;
+  return /^\d+(\s*-\s*\d+)?$/.test(text) ? `${text} min` : text;
+}
+
+function resolveSocialLink(raw, platform) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  if (/^https?:\/\//i.test(text) || text.includes('.com')) {
+    const url = safeExternalHttpsUrl(text);
+    if (!url) return null;
+    const handleMatch = text.replace(/\/+$/, '').split('/').pop() || '';
+    return {
+      url,
+      label: handleMatch && !handleMatch.includes('.') ? (handleMatch.startsWith('@') ? handleMatch : `@${handleMatch}`) : 'Distric House',
+    };
+  }
+  const cleanHandle = text.replace(/^@+/, '');
+  if (!cleanHandle) return null;
+  if (platform === 'instagram') {
+    return { url: `https://instagram.com/${cleanHandle}`, label: `@${cleanHandle}` };
+  }
+  if (platform === 'tiktok') {
+    return { url: `https://www.tiktok.com/@${cleanHandle}`, label: `@${cleanHandle}` };
+  }
+  return { url: `https://facebook.com/${cleanHandle}`, label: cleanHandle };
+}
+
 function trackingOrderFromUrl() {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
@@ -60,16 +90,6 @@ function trackingOrderFromUrl() {
   const token = params.get('seguimiento') || '';
   return Number.isInteger(id) && id > 0 && token ? { id, token, fromLink: true } : null;
 }
-
-const DEFAULT_SAUCES = [
-  { id: '6f4caf86-cfba-464a-9cd7-04da606187da', title: 'Salsa Tártara', price: 1500, emoji: '🥣' },
-  { id: '6f6a8d24-9117-47ba-b0e5-f58d3a31acde', title: 'Salsa de Piña', price: 1500, emoji: '🍍' },
-  { id: 'bdf5ab93-3a78-46ab-b71a-406d48be5917', title: 'Salsa de Maíz', price: 1500, emoji: '🌽' },
-  { id: '9f5f0ec0-0c95-48aa-9a13-71e49d938703', title: 'Salsa BBQ', price: 1500, emoji: '🍖' },
-  { id: 'e06cc024-1f2a-4bb6-a9e5-c34d1a39b491', title: 'Crema Leña', price: 1500, emoji: '🔥' },
-  { id: 'cfd59593-61e5-40cd-b567-103f53fb89a2', title: 'Salsa Rosada', price: 1000, emoji: '🌸' },
-  { id: '32a42434-683d-4a2e-94b0-446de9c2bd4c', title: 'Salsa de Queso Cheddar', price: 2000, emoji: '🧀' }
-];
 
 function App() {
   const [activeCategory, setActiveCategory] = useState('');
@@ -287,7 +307,7 @@ function App() {
     deliveryType: 'domicilio',
     paymentMethod: 'efectivo',
     cashAmount: '',
-    transferBank: 'nequi' // 'nequi' | 'banco'
+    transferBank: 'banco' // 'banco' = Llave Bre-B
   });
 
   const [copiedNequi, setCopiedNequi] = useState(false);
@@ -385,22 +405,40 @@ function App() {
         if (!fresh || String(fresh.status || '').toLowerCase() === 'inactivo') return null;
         return { ...cur, product: fresh };
       });
-      setCart((prevCart) => prevCart.map((item) => {
-        const fresh = nextProductsMap.get(String(item.id));
-        if (!fresh) return item;
-        return {
-          ...item,
-          title: fresh.title,
-          price: fresh.price,
-          original_price: fresh.original_price,
-          discount_percent: fresh.discount_percent,
-          has_discount: fresh.has_discount,
-          image: fresh.image,
-          stock: fresh.stock,
-          track_stock: fresh.track_stock,
-          status: fresh.status,
-        };
-      }));
+      setCart((prevCart) => {
+        if (!Array.isArray(prevCart) || prevCart.length === 0) return prevCart;
+        if (nextProducts.length === 0) return prevCart;
+        return prevCart
+          .map((item) => {
+            if (item.is_custom) {
+              const safeCustomQty = Math.min(50, Math.max(1, Math.round(Number(item.qty || item.quantity || 1))));
+              return { ...item, qty: safeCustomQty };
+            }
+            const fresh = nextProductsMap.get(String(item.id));
+            if (!fresh) return null;
+            const freshStatus = String(fresh.status || 'Activo').toLowerCase();
+            if (freshStatus === 'inactivo' || freshStatus === 'agotado') return null;
+            if (fresh.track_stock && Number(fresh.stock || 0) <= 0) return null;
+            const maxAllowed = fresh.track_stock
+              ? Math.min(50, Math.max(1, Math.floor(Number(fresh.stock || 1))))
+              : 50;
+            const safeQty = Math.min(maxAllowed, Math.max(1, Math.round(Number(item.qty || item.quantity || 1))));
+            return {
+              ...item,
+              qty: safeQty,
+              title: fresh.title,
+              price: fresh.price,
+              original_price: fresh.original_price,
+              discount_percent: fresh.discount_percent,
+              has_discount: fresh.has_discount,
+              image: fresh.image,
+              stock: fresh.stock,
+              track_stock: fresh.track_stock,
+              status: fresh.status,
+            };
+          })
+          .filter(Boolean);
+      });
 
       setCategoriesData(Array.isArray(data.categories) ? data.categories : []);
       setAppBanners(Array.isArray(data.appBanners) ? data.appBanners : []);
@@ -430,11 +468,18 @@ function App() {
       const nextSettings = data.settings || {};
       setSettings(nextSettings);
       applyWebTheme(nextSettings);
-      setCustomer((current) => ({
-        ...current,
-        paymentMethod: nextSettings?.payment_efectivo === false ? 'transferencia' : current.paymentMethod,
-        transferBank: nextSettings?.payment_nequi === false ? 'banco' : current.transferBank,
-      }));
+      setCustomer((current) => {
+        const allowCash = nextSettings?.payment_efectivo !== false;
+        const allowBreB = nextSettings?.payment_transferencia !== false;
+        let nextMethod = current.paymentMethod;
+        if (nextMethod === 'efectivo' && !allowCash && allowBreB) nextMethod = 'transferencia';
+        else if (nextMethod === 'transferencia' && !allowBreB && allowCash) nextMethod = 'efectivo';
+        return {
+          ...current,
+          paymentMethod: nextMethod,
+          transferBank: 'banco',
+        };
+      });
       setCatalogRevision(Number(data.revision) || Date.now());
       syncAnnouncementLive();
     };
@@ -660,13 +705,23 @@ function App() {
   const promoFields = parsedPromoCards[0] || null;
 
   const addToCart = (product, quantity = 1, notes = '') => {
+    if (!product) return;
+    if (!product.is_custom) {
+      const prodStatus = String(product.status || 'Activo').toLowerCase();
+      if (prodStatus === 'inactivo' || prodStatus === 'agotado') return;
+    }
     if (product.track_stock && Number(product.stock) <= 0) return;
-    const qtyToAdd = Math.max(1, Number(quantity) || 1);
+    const maxAllowed = (!product.is_custom && product.track_stock)
+      ? Math.min(50, Math.max(1, Math.floor(Number(product.stock || 1))))
+      : 50;
+    const qtyToAdd = Math.min(maxAllowed, Math.max(1, Math.round(Number(quantity) || 1)));
     const cleanNotes = typeof notes === 'string' ? notes.trim() : '';
     setCart(prev => {
       const existing = prev.find(item => item.id === product.id && (item.notes || '') === cleanNotes);
       if (existing) {
-        return prev.map(item => (item.id === product.id && (item.notes || '') === cleanNotes) ? { ...item, qty: item.qty + qtyToAdd } : item);
+        return prev.map(item => (item.id === product.id && (item.notes || '') === cleanNotes)
+          ? { ...item, qty: Math.min(maxAllowed, Math.round(Number(item.qty || 1)) + qtyToAdd) }
+          : item);
       }
       return [...prev, { ...product, qty: qtyToAdd, notes: cleanNotes }];
     });
@@ -678,9 +733,10 @@ function App() {
         ? (item.id === id && (item.notes || '') === notes)
         : (item.id === id);
       if (matches) {
-        const newQty = item.qty + delta;
+        const newQty = Math.round(Number(item.qty || 1)) + Math.round(Number(delta) || 0);
+        if (newQty > 50) return item;
         if (item.track_stock && newQty > Number(item.stock || 0)) return item;
-        return newQty > 0 ? { ...item, qty: newQty } : item;
+        return newQty > 0 ? { ...item, qty: newQty } : { ...item, qty: 0 };
       }
       return item;
     }).filter(item => item.qty > 0));
@@ -711,7 +767,12 @@ function App() {
       }
     }, 150);
   };
-  const formatter = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+  const formatter = useMemo(() => ({
+    format: (value) => {
+      const num = Math.round(Number(value) || 0);
+      return num < 0 ? `-$${Math.abs(num).toLocaleString('es-CO')}` : `$${num.toLocaleString('es-CO')}`;
+    },
+  }), []);
 
   const getAdicionEmoji = (title) => {
     const t = (title || '').toLowerCase();
@@ -732,26 +793,25 @@ function App() {
     if (!sauceModalProduct?.product) return [];
     const prod = sauceModalProduct.product;
     const allDbAdicionales = (products || []).filter(p => {
-      const isActive = p.status !== 'Inactivo' && p.status !== 'Agotado';
+      const statusLower = String(p.status || 'Activo').toLowerCase();
+      const isActive = statusLower !== 'inactivo' && statusLower !== 'agotado';
       const inStock = !p.track_stock || Number(p.stock || 0) > 0;
-      return isActive && inStock && (p.category === 'Adicionales' || (p.title && p.title.toLowerCase().includes('salsa')));
+      const catLower = String(p.category || '').trim().toLowerCase();
+      return isActive && inStock && (catLower === 'adicionales' || (p.title && p.title.toLowerCase().includes('salsa')));
     });
 
     let filtered = [];
     if (Array.isArray(prod.adicionales_ids) && prod.adicionales_ids.length > 0) {
-      filtered = allDbAdicionales.filter(a => prod.adicionales_ids.includes(String(a.id)));
+      const allowedIds = new Set(prod.adicionales_ids.map((id) => String(id)));
+      filtered = allDbAdicionales.filter(a => allowedIds.has(String(a.id)));
     } else {
       filtered = allDbAdicionales;
-    }
-
-    if (filtered.length === 0) {
-      filtered = DEFAULT_SAUCES;
     }
 
     return filtered.map(item => ({
       ...item,
       emoji: getAdicionEmoji(item.title),
-      price: Number(item.price) || 1500
+      price: Math.max(0, Number(item.price) || 0)
     }));
   }, [sauceModalProduct, products]);
 
@@ -858,6 +918,26 @@ function App() {
       alert("Tu carrito está vacío.");
       return;
     }
+    if (products.length > 0) {
+      const activeById = new Map(products.map((p) => [String(p.id), p]));
+      const unavailableItems = cart.filter((item) => {
+        if (item.is_custom) return false;
+        const fresh = activeById.get(String(item.id));
+        if (!fresh) return true;
+        const st = String(fresh.status || 'Activo').toLowerCase();
+        if (st === 'inactivo' || st === 'agotado') return true;
+        if (fresh.track_stock && Number(fresh.stock || 0) <= 0) return true;
+        return false;
+      });
+      if (unavailableItems.length > 0) {
+        const unavailableIds = new Set(unavailableItems.map((i) => String(i.id)));
+        const names = [...new Set(unavailableItems.map((i) => smartTitleCase(i.title || 'Producto')))].join(', ');
+        setCart((prev) => prev.filter((i) => i.is_custom || !unavailableIds.has(String(i.id))));
+        setCheckoutStep(1);
+        alert(`"${names}" ya no está disponible en este momento y fue retirado de tu carrito. Por favor revisa tu pedido para continuar.`);
+        return;
+      }
+    }
     if (!horariosStatus?.isOpen) {
       alert(`No podemos recibir el pedido: ${horariosStatus?.statusText || 'restaurante cerrado'}.`);
       return;
@@ -881,6 +961,11 @@ function App() {
     }
     if (customer.deliveryType === 'domicilio' && (!customer.address || !customer.barrio)) {
       alert("Por favor ingresa la dirección y el barrio para el domicilio.");
+      return;
+    }
+    const minOrderNum = Math.max(0, Number(settings.min_order || 0));
+    if (customer.deliveryType === 'domicilio' && minOrderNum > 0 && subtotal < minOrderNum) {
+      alert(`El pedido mínimo para domicilio es de ${formatter.format(minOrderNum)}. Te faltan ${formatter.format(minOrderNum - subtotal)}.`);
       return;
     }
     const parsedCashAmount = customer.paymentMethod === 'efectivo'
@@ -908,13 +993,22 @@ function App() {
     
     setLoading(true);
     const phoneNumber = settings.whatsapp_number || "573000000000";
+    const normalizedCustomer = {
+      ...customer,
+      name: smartTitleCase(customer.name),
+      address: smartAddressCase(customer.address),
+      barrio: smartTitleCase(customer.barrio),
+      reference: smartSentenceCase(customer.reference),
+      comment: smartSentenceCase(customer.comment),
+    };
+    setCustomer(normalizedCustomer);
     
     let dbOrderId = null;
     let trackingToken = '';
     let confirmedSubtotal = subtotal;
     let confirmedDeliveryFee = deliveryFee;
     let confirmedTotal = orderTotal;
-    let confirmedChange = customer.paymentMethod === 'efectivo' ? Math.max(0, parsedCashAmount - orderTotal) : 0;
+    let confirmedChange = normalizedCustomer.paymentMethod === 'efectivo' ? Math.max(0, parsedCashAmount - orderTotal) : 0;
 
     try {
       // 1. Enviar la orden al backend (Dashboard CRM/Ventas) y obtener el ID
@@ -923,24 +1017,25 @@ function App() {
       const checkoutPayload = JSON.stringify({
         source: 'Web',
         customer: {
-          ...customer,
-          cashAmount: customer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
+          ...normalizedCustomer,
+          cashAmount: normalizedCustomer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
           source: 'Web'
         },
         cart: cart.map((item) => (item.is_custom ? {
           id: item.id,
-          quantity: item.quantity || item.qty || 1,
-          notes: item.chef_user_note || '',
+          quantity: Math.min(50, Math.max(1, Math.round(Number(item.quantity || item.qty || 1)))),
+          notes: smartSentenceCase(item.chef_user_note || ''),
           is_custom: true,
-          title: item.title,
+          title: smartTitleCase(item.title),
           category: item.category || 'Modo Chef',
           base_id: item.base_id,
           adiciones: item.adiciones || [],
           modifiers: item.modifiers || [],
         } : {
           id: item.id,
-          quantity: item.quantity || item.qty || 1,
-          notes: item.notes || '',
+          title: item.title || '',
+          quantity: Math.min(50, Math.max(1, Math.round(Number(item.quantity || item.qty || 1)))),
+          notes: smartSentenceCase(item.notes || ''),
         }))
       });
       const res = !isMobilePwa && isCustomerLoggedIn && customerAuthFetch
@@ -982,10 +1077,15 @@ function App() {
     const message = buildNewOrderWhatsAppMessage({
       orderId: dbOrderId,
       customer: {
-        ...customer,
-        cashAmount: customer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
+        ...normalizedCustomer,
+        cashAmount: normalizedCustomer.paymentMethod === 'efectivo' ? parsedCashAmount : '',
       },
-      items: cart,
+      items: cart.map((item) => ({
+        ...item,
+        title: smartTitleCase(item.title),
+        notes: smartSentenceCase(item.notes || ''),
+        chef_user_note: smartSentenceCase(item.chef_user_note || ''),
+      })),
       trackingUrl,
       subtotal: confirmedSubtotal,
       deliveryFee: confirmedDeliveryFee,
@@ -1000,6 +1100,7 @@ function App() {
     localStorage.setItem('distrito_latest_order', JSON.stringify(tracking));
     setLatestOrder({ ...tracking, whatsappUrl });
     setCart([]);
+    setCustomer((prev) => ({ ...prev, comment: '', cashAmount: '' }));
     setCheckoutStep(1);
     setIsCartOpenMobile(false);
     setIsTrackingOpen(true);
@@ -1066,10 +1167,10 @@ function App() {
         </div>
 
         <div className="distric-loader-text-block">
-          <h1 className="distric-loader-title">Cargando menú...</h1>
+          <h1 className="distric-loader-title">Cargando Menú...</h1>
           <p className="distric-loader-subtitle">
-            <span>PREPARANDO</span>
-            <span>TU EXPERIENCIA</span>
+            <span>Preparando</span>
+            <span>tu experiencia</span>
           </p>
         </div>
       </div>
@@ -1163,7 +1264,7 @@ function App() {
                 categoriesRef.current?.scrollIntoView({ behavior: 'smooth' }); 
               }}
             >
-              MENÚ
+              Menú
             </a>
             <a 
               href="#promociones" 
@@ -1175,7 +1276,7 @@ function App() {
                 categoriesRef.current?.scrollIntoView({ behavior: 'smooth' }); 
               }}
             >
-              PROMOCIONES
+              Promociones
             </a>
             <a 
               href="#nosotros" 
@@ -1185,7 +1286,7 @@ function App() {
                 document.getElementById('nosotros')?.scrollIntoView({ behavior: 'smooth' }); 
               }}
             >
-              NOSOTROS
+              Nosotros
             </a>
             <a 
               href="#ubicaciones" 
@@ -1195,7 +1296,7 @@ function App() {
                 document.getElementById('ubicaciones')?.scrollIntoView({ behavior: 'smooth' }); 
               }}
             >
-              UBICACIONES
+              Ubicaciones
             </a>
             <a 
               href="#contacto" 
@@ -1205,13 +1306,13 @@ function App() {
                 document.getElementById('contacto')?.scrollIntoView({ behavior: 'smooth' }); 
               }}
             >
-              CONTACTO
+              Contacto
             </a>
             <button 
               className="tracking-nav-button" 
               onClick={() => { setIsMobileMenuOpen(false); setIsTrackingOpen(true); }}
             >
-              RASTREAR PEDIDO
+              Rastrear Pedido
             </button>
           </nav>
           
@@ -1371,12 +1472,12 @@ function App() {
                 <Clock size={22} className="key-info-icon" />
               </div>
               <div className="key-info-content">
-                <h3 className="key-info-title">Horario de atención</h3>
+                <h3 className="key-info-title">Horario de Atención</h3>
                 <p className="key-info-text">
                   {scheduleText || (horariosStatus?.schedule ? 'Consulta nuestro horario' : 'Consulta nuestro horario')}
                 </p>
                 <span className="key-info-action">
-                  Ver horarios detallados
+                  Ver Horarios Detallados
                 </span>
               </div>
             </div>
@@ -1387,7 +1488,7 @@ function App() {
                 <MapPin size={22} className="key-info-icon" />
               </div>
               <div className="key-info-content">
-                <h3 className="key-info-title">Nuestra ubicación</h3>
+                <h3 className="key-info-title">Nuestra Ubicación</h3>
                 <p className="key-info-text">
                   {settings.kitchen_address || settings.address || 'Ubicación disponible en tienda'}
                 </p>
@@ -1397,7 +1498,7 @@ function App() {
                   rel="noopener noreferrer" 
                   className="key-info-action key-info-link"
                 >
-                  Ver en el mapa <ExternalLink size={13} className="inline-action-icon" />
+                  Ver en el Mapa <ExternalLink size={13} className="inline-action-icon" />
                 </a>
               </div>
             </div>
@@ -1408,7 +1509,7 @@ function App() {
                 <MessageCircle size={22} className="key-info-icon" />
               </div>
               <div className="key-info-content">
-                <h3 className="key-info-title">¿Dudas o pedidos?</h3>
+                <h3 className="key-info-title">¿Dudas o Pedidos?</h3>
                 <p className="key-info-text">Escríbenos por WhatsApp</p>
                 {settings.whatsapp_number ? (
                   <a 
@@ -1417,7 +1518,7 @@ function App() {
                     rel="noopener noreferrer" 
                     className="key-info-action key-info-link"
                   >
-                    Enviar mensaje <ExternalLink size={13} className="inline-action-icon" />
+                    Enviar Mensaje <ExternalLink size={13} className="inline-action-icon" />
                   </a>
                 ) : (
                   <span className="key-info-text-muted">Canal oficial activo</span>
@@ -1440,7 +1541,7 @@ function App() {
                   <ShoppingBag size={24} strokeWidth={2.2} />
                 </div>
                 <div className="delivery-mode-info">
-                  <span className="delivery-mode-title">Recoger en local</span>
+                  <span className="delivery-mode-title">Recoger en Local</span>
                   <span className="delivery-mode-subtitle">Listo para recoger</span>
                 </div>
               </button>
@@ -1463,11 +1564,11 @@ function App() {
         </section>
 
         <div className="menu-header-bar" id="menu">
-          <h2 className="section-title">NUESTRO MENÚ</h2>
+          <h2 className="section-title">Nuestro Menú</h2>
           {searchQuery && (
             <p className="search-active-indicator">
               Mostrando resultados para: <strong>"{searchQuery}"</strong> (
-              <button className="search-reset-btn" onClick={() => setSearchQuery('')}>borrar filtro</button>)
+              <button className="search-reset-btn" onClick={() => setSearchQuery('')}>Borrar filtro</button>)
             </p>
           )}
         </div>
@@ -1494,7 +1595,7 @@ function App() {
                     }}
                   >
                     <span className="cat-icon">{cat.iconStr || '🍔'}</span>
-                    {cat.name.toUpperCase()}
+                    {smartTitleCase(cat.name)}
                   </button>
                 )
               })}
@@ -1583,7 +1684,7 @@ function App() {
                   <div className="product-placeholder" style={{ display: product.image ? 'none' : 'flex' }}>
                     Sin Imagen
                   </div>
-                  {soldOut && <span className="sold-out-label">AGOTADO</span>}
+                  {soldOut && <span className="sold-out-label">Agotado</span>}
                   {!soldOut && product.has_discount && Number(product.original_price) > Number(product.price) && (
                     <span style={{
                       position: 'absolute',
@@ -1604,7 +1705,7 @@ function App() {
                   )}
                 </div>
                 <div className="product-info">
-                  <h3 className="product-title">{product.title}</h3>
+                  <h3 className="product-title">{smartTitleCase(product.title)}</h3>
                   <div className="product-rating">
                     <span className="stars">
                       {[1, 2, 3, 4, 5].map(star => {
@@ -1658,7 +1759,7 @@ function App() {
                         }} 
                         disabled={soldOut}
                       >
-                        {soldOut ? 'AGOTADO' : !isOpen ? 'FUERA DE HORARIO' : '+ AGREGAR'}
+                        {soldOut ? 'Agotado' : !isOpen ? 'Fuera de Horario' : '+ Agregar'}
                       </button>
                     )}
                   </div>
@@ -1763,7 +1864,7 @@ function App() {
                         <div className="cart-item-img placeholder"></div>
                       )}
                       <div className="cart-item-details">
-                        <h4 className="cart-item-title">{item.title}</h4>
+                        <h4 className="cart-item-title">{smartTitleCase(item.title)}</h4>
                         {item.notes && <div className="cart-item-notes">📝 {item.notes}</div>}
                         <p className="cart-item-price">{formatter.format(item.price)}</p>
                         <div className="cart-item-actions">
@@ -1794,7 +1895,7 @@ function App() {
           {checkoutStep === 2 && (
             <div className="delivery-step-wrapper">
               <div className="delivery-step-header">
-                <h3 className="delivery-step-title">Selecciona forma de entrega</h3>
+                <h3 className="delivery-step-title">Selecciona Forma de Entrega</h3>
               </div>
 
               <div className="delivery-options-grid">
@@ -1806,7 +1907,7 @@ function App() {
                   <div className="delivery-option-icon">
                     <ShoppingBag size={30} strokeWidth={2} />
                   </div>
-                  <span className="delivery-option-title">Recoger en local</span>
+                  <span className="delivery-option-title">Recoger en Local</span>
                   <span className="delivery-option-subtitle">Listo para recoger</span>
                 </button>
 
@@ -1829,9 +1930,9 @@ function App() {
                     <Store size={22} />
                   </div>
                   <div className="delivery-info-text">
-                    <strong>Retiras en el local</strong>
+                    <strong>Retiras en el Local</strong>
                     <p>{settings.kitchen_address || settings.address || 'Punto de venta principal'}</p>
-                    <span className="delivery-info-badge">⏱️ Tiempo estimado: {settings.prep_time || '30 - 45 min'}</span>
+                    <span className="delivery-info-badge">⏱️ Tiempo estimado: {formatPrepTimeLabel(settings.prep_time)}</span>
                   </div>
                 </div>
               ) : (
@@ -1840,13 +1941,18 @@ function App() {
                     <Car size={22} />
                   </div>
                   <div className="delivery-info-text">
-                    <strong>Entrega a domicilio</strong>
+                    <strong>Entrega a Domicilio</strong>
                     <p>Llevamos tu pedido caliente y seguro hasta tu dirección.</p>
-                    {Number(settings.delivery_cost) > 0 ? (
-                      <span className="delivery-info-badge">🛵 Domicilio: {formatter.format(Number(settings.delivery_cost))}</span>
-                    ) : (
-                      <span className="delivery-info-badge">🛵 Domicilio disponible</span>
-                    )}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
+                      {Number(settings.delivery_cost) > 0 ? (
+                        <span className="delivery-info-badge">🛵 Domicilio: {formatter.format(Number(settings.delivery_cost))}</span>
+                      ) : (
+                        <span className="delivery-info-badge">🛵 Domicilio disponible</span>
+                      )}
+                      {Number(settings.min_order) > 0 && (
+                        <span className="delivery-info-badge">🛒 Mínimo: {formatter.format(Number(settings.min_order))}</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1857,7 +1963,15 @@ function App() {
             <div className="customer-form">
               <h3 className="form-section-title">Datos del Cliente</h3>
               <div className="form-group">
-                <input type="text" className="form-input" placeholder="Nombre y Apellido" onFocus={handleInputFocus} value={customer.name} onChange={e => setCustomer({...customer, name: e.target.value})} />
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Nombre y Apellido"
+                  onFocus={handleInputFocus}
+                  value={customer.name}
+                  onChange={e => setCustomer({...customer, name: e.target.value})}
+                  onBlur={() => setCustomer(prev => ({ ...prev, name: smartTitleCase(prev.name) }))}
+                />
               </div>
               <div className="form-group">
                 <input
@@ -1911,19 +2025,38 @@ function App() {
                       id="delivery-address" 
                       type="text" 
                       className="form-input" 
-                      placeholder="Ej. Calle 15 # 12-34" onFocus={handleInputFocus} 
+                      placeholder="Ej: Calle 15 #12-34"
+                      onFocus={handleInputFocus} 
                       value={customer.address} 
-                      onChange={e => setCustomer({...customer, address: e.target.value})} 
+                      onChange={e => setCustomer({...customer, address: e.target.value})}
+                      onBlur={() => setCustomer(prev => ({ ...prev, address: smartAddressCase(prev.address) }))}
                       autoComplete="street-address"
                     />
                   </div>
                   <div className="form-group">
                     <label htmlFor="delivery-barrio">Barrio</label>
-                    <input id="delivery-barrio" type="text" className="form-input" placeholder="Ej. Los Cortijos, San Joaquín..." onFocus={handleInputFocus} value={customer.barrio} onChange={e => setCustomer({...customer, barrio: e.target.value})} />
+                    <input
+                      id="delivery-barrio"
+                      type="text"
+                      className="form-input"
+                      placeholder="Ej: Los Cortijos, San Joaquín..."
+                      onFocus={handleInputFocus}
+                      value={customer.barrio}
+                      onChange={e => setCustomer({...customer, barrio: e.target.value})}
+                      onBlur={() => setCustomer(prev => ({ ...prev, barrio: smartTitleCase(prev.barrio) }))}
+                    />
                   </div>
                   <div className="form-group">
                     <label htmlFor="delivery-reference">Referencia</label>
-                    <textarea id="delivery-reference" className="form-input delivery-reference-input" placeholder="Ej. portón negro, casa azul, frente al parque" onFocus={handleInputFocus} value={customer.reference} onChange={e => setCustomer({...customer, reference: e.target.value})} />
+                    <textarea
+                      id="delivery-reference"
+                      className="form-input delivery-reference-input"
+                      placeholder="Ej: Portón negro, casa azul, frente al parque"
+                      onFocus={handleInputFocus}
+                      value={customer.reference}
+                      onChange={e => setCustomer({...customer, reference: e.target.value})}
+                      onBlur={() => setCustomer(prev => ({ ...prev, reference: smartSentenceCase(prev.reference) }))}
+                    />
                   </div>
                 </>
               ) : (
@@ -1933,7 +2066,7 @@ function App() {
                     <h4>Información de Retiro</h4>
                   </div>
                   <p className="pickup-address"><strong>Punto de recogida:</strong> {settings.kitchen_address || settings.address || 'Punto de venta principal'}</p>
-                  <p className="pickup-time"><strong>Tiempo aprox. de preparación:</strong> {settings.prep_time || '30 - 45 min'}</p>
+                  <p className="pickup-time"><strong>Tiempo aprox. de preparación:</strong> {formatPrepTimeLabel(settings.prep_time)}</p>
                   <div className="pickup-note">
                     ℹ️ Te contactaremos a tu WhatsApp cuando tu pedido esté listo para retirar en el local.
                   </div>
@@ -1941,7 +2074,15 @@ function App() {
               )}
 
               <div className="form-group">
-                <input type="text" className="form-input" placeholder="Comentario (opcional)" onFocus={handleInputFocus} value={customer.comment} onChange={e => setCustomer({...customer, comment: e.target.value})} />
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Notas u observaciones del pedido (opcional)"
+                  onFocus={handleInputFocus}
+                  value={customer.comment}
+                  onChange={e => setCustomer({...customer, comment: e.target.value})}
+                  onBlur={() => setCustomer(prev => ({ ...prev, comment: smartSentenceCase(prev.comment) }))}
+                />
               </div>
 
               <h3 className="form-section-title">Método de Pago</h3>
@@ -1959,27 +2100,18 @@ function App() {
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  className={`payment-option-card ${customer.paymentMethod === 'transferencia' && customer.transferBank === 'nequi' ? 'active' : ''}`}
-                  onClick={() => setCustomer(prev => ({ ...prev, paymentMethod: 'transferencia', transferBank: 'nequi' }))}
-                >
-                  <div className="payment-option-icon">
-                    <Smartphone size={26} strokeWidth={2.2} />
-                  </div>
-                  <span className="payment-option-title">Nequi</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`payment-option-card ${customer.paymentMethod === 'transferencia' && customer.transferBank === 'banco' ? 'active' : ''}`}
-                  onClick={() => setCustomer(prev => ({ ...prev, paymentMethod: 'transferencia', transferBank: 'banco' }))}
-                >
-                  <div className="payment-option-icon">
-                    <KeyRound size={26} strokeWidth={2.2} />
-                  </div>
-                  <span className="payment-option-title">Llave Bre-B</span>
-                </button>
+                {settings.payment_transferencia !== false && (
+                  <button
+                    type="button"
+                    className={`payment-option-card ${customer.paymentMethod === 'transferencia' ? 'active' : ''}`}
+                    onClick={() => setCustomer(prev => ({ ...prev, paymentMethod: 'transferencia', transferBank: 'banco' }))}
+                  >
+                    <div className="payment-option-icon">
+                      <KeyRound size={26} strokeWidth={2.2} />
+                    </div>
+                    <span className="payment-option-title">Llave Bre-B</span>
+                  </button>
+                )}
               </div>
 
               {customer.paymentMethod === 'efectivo' && (() => {
@@ -1993,21 +2125,38 @@ function App() {
                   <div className="payment-details-box animate-in fade-in">
                     <div className="form-group">
                       <label htmlFor="cash-amount">¿Con cuánto vas a pagar?</label>
-                      <input
-                        ref={cashInputRef}
-                        id="cash-amount"
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9.]*"
-                        autoComplete="off"
-                        className="form-input"
-                        placeholder={`Ej: ${Number(orderTotal || 0).toLocaleString('es-CO')}`}
-                        value={currentCashVal > 0 ? currentCashVal.toLocaleString('es-CO') : ''}
-                        onChange={(e) => {
-                          const digits = sanitizeCopDigits(e.target.value);
-                          setCustomer((prev) => ({ ...prev, cashAmount: digits }));
-                        }}
-                      />
+                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: '14px',
+                            fontWeight: 900,
+                            fontSize: '1rem',
+                            color: currentCashVal > 0 ? '#111111' : '#9CA3AF',
+                            pointerEvents: 'none',
+                            userSelect: 'none',
+                          }}
+                        >
+                          $
+                        </span>
+                        <input
+                          ref={cashInputRef}
+                          id="cash-amount"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9.]*"
+                          autoComplete="off"
+                          className="form-input"
+                          style={{ paddingLeft: '30px', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}
+                          placeholder={`Ej: ${Math.round(Number(orderTotal || 0)).toLocaleString('es-CO')}`}
+                          value={currentCashVal > 0 ? currentCashVal.toLocaleString('es-CO') : ''}
+                          onChange={(e) => {
+                            const digits = sanitizeCopDigits(e.target.value);
+                            setCustomer((prev) => ({ ...prev, cashAmount: digits }));
+                          }}
+                        />
+                      </div>
                     </div>
                     {quickOptions.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
@@ -2055,31 +2204,21 @@ function App() {
                 );
               })()}
 
-              {customer.paymentMethod === 'transferencia' && customer.transferBank === 'nequi' && (
-                <div className="transfer-info animate-in fade-in">
-                  <p className="transfer-desc" style={{ marginBottom: '8px', fontWeight: '800', color: '#111111', fontSize: '0.95rem' }}>
-                    Transfiere a nuestra cuenta Nequi:
-                  </p>
-                  <button type="button" className="copy-btn" onClick={() => copyToClipboard(settings.nequi_number, 'nequi')}>
-                    <span className="copy-text" style={{ color: '#111111', fontWeight: '800', fontSize: '1rem' }}>
-                      Nequi: {settings.nequi_number || 'No configurado'}
-                    </span>
-                    {copiedNequi ? <Check size={18} color="#16a34a" /> : <Copy size={18} color="var(--primary-color, #B30401)" />}
-                  </button>
-                  <p style={{ marginTop: '8px', fontSize: '0.8rem', color: '#666666', lineHeight: '1.4' }}>
-                    💡 Toca para copiar el número. Envía el comprobante por WhatsApp al confirmar.
-                  </p>
-                </div>
-              )}
-
-              {customer.paymentMethod === 'transferencia' && customer.transferBank === 'banco' && (
+              {customer.paymentMethod === 'transferencia' && settings.payment_transferencia !== false && (
                 <div className="transfer-info animate-in fade-in">
                   <p className="transfer-desc" style={{ marginBottom: '8px', fontWeight: '800', color: '#111111', fontSize: '0.95rem' }}>
                     Transfiere mediante Llave Bre-B:
                   </p>
-                  <button type="button" className="copy-btn" onClick={() => copyToClipboard(settings.bancolombia_number, 'banco')}>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    onClick={() => {
+                      const llave = String(settings.bancolombia_number || '0093342926').trim();
+                      if (llave) copyToClipboard(llave, 'banco');
+                    }}
+                  >
                     <span className="copy-text" style={{ color: '#111111', fontWeight: '800', fontSize: '1rem' }}>
-                      Llave Bre-B: {settings.bancolombia_number || 'No configurado'}
+                      Llave Bre-B: {String(settings.bancolombia_number || '0093342926').trim()}
                     </span>
                     {copiedBanco ? <Check size={18} color="#16a34a" /> : <Copy size={18} color="var(--primary-color, #B30401)" />}
                   </button>
@@ -2187,7 +2326,7 @@ function App() {
                   className="footer-logo"
                 />
                 <p className="footer-desc">
-                  Hamburguesas y comida rápida artesanal preparadas al momento con ingredientes frescos y 100% res de primera calidad.
+                  {settings.description || 'Hamburguesas y comida rápida artesanal preparadas al momento con ingredientes frescos y 100% res de primera calidad.'}
                 </p>
                 <div className="footer-badges">
                   <span className="footer-pill">🍔 Hecho al instante</span>
@@ -2197,18 +2336,18 @@ function App() {
 
               {/* Columna 2: Enlaces Rápidos */}
               <div className="footer-col">
-                <h4 className="footer-title">NAVEGACIÓN</h4>
+                <h4 className="footer-title">Navegación</h4>
                 <ul className="footer-links">
                   <li><a href="#menu" onClick={(e) => { e.preventDefault(); categoriesRef.current?.scrollIntoView({ behavior: 'smooth' }); }}>Nuestro Menú</a></li>
                   <li><a href="#promociones" onClick={(e) => { e.preventDefault(); const promo = categories.find(c => c.name.toLowerCase().includes('promo') || c.id === 'featured'); if (promo) setActiveCategory(promo.id); categoriesRef.current?.scrollIntoView({ behavior: 'smooth' }); }}>Promociones y Combos</a></li>
-                  <li><button className="footer-link-btn" onClick={() => setIsTrackingOpen(true)}>Rastrear mi pedido</button></li>
-                  <li><button className="footer-link-btn" onClick={() => setIsScheduleModalOpen(true)}>Ver horarios de atención</button></li>
+                  <li><button className="footer-link-btn" onClick={() => setIsTrackingOpen(true)}>Rastrear Mi Pedido</button></li>
+                  <li><button className="footer-link-btn" onClick={() => setIsScheduleModalOpen(true)}>Ver Horarios de Atención</button></li>
                 </ul>
               </div>
 
               {/* Columna 3: Horarios y Ubicación */}
               <div className="footer-col" id="ubicaciones">
-                <h4 className="footer-title">HORARIOS & UBICACIÓN</h4>
+                <h4 className="footer-title">Horarios y Ubicación</h4>
                 <div className="footer-info-item">
                   <Clock size={16} className="footer-info-icon" />
                   <div>
@@ -2227,7 +2366,7 @@ function App() {
 
               {/* Columna 4: Contacto */}
               <div className="footer-col" id="contacto">
-                <h4 className="footer-title">CONTACTO</h4>
+                <h4 className="footer-title">Contacto</h4>
                 <div className="footer-info-item">
                   <Phone size={16} className="footer-info-icon" />
                   <div>
@@ -2239,32 +2378,57 @@ function App() {
                     </p>
                   </div>
                 </div>
-                {settings.instagram_user && (
-                  <div className="footer-info-item">
-                    <Instagram size={16} className="footer-info-icon" />
-                    <div>
-                      <strong>Instagram:</strong>
-                      <p>
-                        <a href={`https://instagram.com/${settings.instagram_user.replace('@', '')}`} target="_blank" rel="noreferrer" className="footer-phone-link">
-                          @{settings.instagram_user.replace('@', '')}
-                        </a>
-                      </p>
+                {(() => {
+                  const ig = resolveSocialLink(settings.instagram || settings.instagram_user, 'instagram');
+                  if (!ig) return null;
+                  return (
+                    <div className="footer-info-item">
+                      <Instagram size={16} className="footer-info-icon" />
+                      <div>
+                        <strong>Instagram:</strong>
+                        <p>
+                          <a href={ig.url} target="_blank" rel="noopener noreferrer" className="footer-phone-link">
+                            {ig.label}
+                          </a>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                )}
-                {safeExternalHttpsUrl(settings.facebook_url) && (
-                  <div className="footer-info-item">
-                    <Facebook size={16} className="footer-info-icon" />
-                    <div>
-                      <strong>Facebook:</strong>
-                      <p>
-                        <a href={safeExternalHttpsUrl(settings.facebook_url)} target="_blank" rel="noopener noreferrer" className="footer-phone-link">
-                          Distric House
-                        </a>
-                      </p>
+                  );
+                })()}
+                {(() => {
+                  const fb = resolveSocialLink(settings.facebook || settings.facebook_url, 'facebook');
+                  if (!fb) return null;
+                  return (
+                    <div className="footer-info-item">
+                      <Facebook size={16} className="footer-info-icon" />
+                      <div>
+                        <strong>Facebook:</strong>
+                        <p>
+                          <a href={fb.url} target="_blank" rel="noopener noreferrer" className="footer-phone-link">
+                            {fb.label}
+                          </a>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
+                {(() => {
+                  const tk = resolveSocialLink(settings.tiktok, 'tiktok');
+                  if (!tk) return null;
+                  return (
+                    <div className="footer-info-item">
+                      <MessageCircle size={16} className="footer-info-icon" />
+                      <div>
+                        <strong>TikTok:</strong>
+                        <p>
+                          <a href={tk.url} target="_blank" rel="noopener noreferrer" className="footer-phone-link">
+                            {tk.label}
+                          </a>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
@@ -2274,9 +2438,9 @@ function App() {
                 &copy; {new Date().getFullYear()} {settings.restaurant_name || 'Distric House'}. Todos los derechos reservados.
               </p>
               <div className="footer-legal">
-                <span>Términos y condiciones</span>
+                <span>Términos y Condiciones</span>
                 <span className="dot-sep">•</span>
-                <span>Política de privacidad</span>
+                <span>Política de Privacidad</span>
               </div>
             </div>
           </div>
@@ -2393,7 +2557,7 @@ function App() {
                 <span>Sin Imagen</span>
               </div>
               {((selectedProductDetail.track_stock && Number(selectedProductDetail.stock) <= 0) || selectedProductDetail.status === 'Agotado') && (
-                <span className="product-detail-soldout-badge">AGOTADO</span>
+                <span className="product-detail-soldout-badge">Agotado</span>
               )}
             </div>
 
@@ -2401,7 +2565,7 @@ function App() {
             <div className="product-detail-body">
               <div className="product-detail-meta">
                 <span className="product-detail-category-badge">
-                  {selectedProductDetail.category || categoriesData.find(c => c.id === selectedProductDetail.category_id)?.name || 'Especialidad'}
+                  {smartTitleCase(selectedProductDetail.category || categoriesData.find(c => c.id === selectedProductDetail.category_id)?.name || 'Especialidad')}
                 </span>
                 {selectedProductDetail.rating_count > 0 && (
                   <div className="product-detail-rating">
@@ -2412,7 +2576,7 @@ function App() {
                 )}
               </div>
 
-              <h2 className="product-detail-title">{selectedProductDetail.title}</h2>
+              <h2 className="product-detail-title">{smartTitleCase(selectedProductDetail.title)}</h2>
               <div className="product-detail-price-main" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <span>{formatter.format(selectedProductDetail.price)}</span>
                 {selectedProductDetail.has_discount && Number(selectedProductDetail.original_price) > Number(selectedProductDetail.price) && (
@@ -2437,7 +2601,7 @@ function App() {
               {/* Caja de Descripción Completa y Detallada (solo si el producto tiene descripción) */}
               {String(selectedProductDetail.description || '').trim() && (
                 <div className="product-detail-desc-box">
-                  <h4 className="product-detail-desc-label">DESCRIPCIÓN</h4>
+                  <h4 className="product-detail-desc-label">Descripción</h4>
                   <p className="product-detail-desc-text">
                     {selectedProductDetail.description}
                   </p>
@@ -2495,10 +2659,10 @@ function App() {
                   <ShoppingBag size={20} />
                   <span>
                     {(selectedProductDetail.track_stock && Number(selectedProductDetail.stock) <= 0) || selectedProductDetail.status === 'Agotado'
-                      ? 'AGOTADO'
+                      ? 'Agotado'
                       : !horariosStatus?.isOpen
-                        ? 'HORARIO CERRADO'
-                        : `AGREGAR • ${formatter.format(selectedProductDetail.price * detailModalQty)}`
+                        ? 'Horario Cerrado'
+                        : `Agregar • ${formatter.format(selectedProductDetail.price * detailModalQty)}`
                     }
                   </span>
                 </button>
@@ -2529,11 +2693,19 @@ function App() {
             </button>
 
             <div className="sauce-modal-header">
-              <span className="sauce-modal-badge">✨ ADICIONALES Y PERSONALIZACIÓN</span>
-              <h3 className="sauce-modal-title">¿Deseas adicionales o salsas?</h3>
+              <span className="sauce-modal-badge">
+                {currentProductAdicionales.length > 0 ? '✨ Adicionales y Personalización' : '📝 Personalización'}
+              </span>
+              <h3 className="sauce-modal-title">
+                {currentProductAdicionales.length > 0 ? '¿Deseas adicionales o salsas?' : '¿Alguna observación para tu pedido?'}
+              </h3>
               <div className="sauce-modal-subtitle-row">
                 <p className="sauce-modal-subtitle">
-                  Acompaña tu <strong>{sauceModalProduct.product.title}</strong>:
+                  {currentProductAdicionales.length > 0 ? (
+                    <>Acompaña tu <strong>{smartTitleCase(sauceModalProduct.product.title)}</strong>:</>
+                  ) : (
+                    <>Personaliza tu <strong>{smartTitleCase(sauceModalProduct.product.title)}</strong> para cocina:</>
+                  )}
                 </p>
                 <span className="sauce-modal-optional-tag">Opcional</span>
               </div>
@@ -2546,7 +2718,7 @@ function App() {
                   <div key={adicion.id} className={`sauce-item-card ${qty > 0 ? 'is-selected' : ''}`}>
                     <div className="sauce-item-info">
                       <div className="sauce-item-text">
-                        <span className="sauce-item-name">{adicion.title}</span>
+                        <span className="sauce-item-name">{smartTitleCase(adicion.title)}</span>
                         <span className="sauce-item-price">+{formatter.format(adicion.price)}</span>
                       </div>
                     </div>
@@ -2586,9 +2758,10 @@ function App() {
                   id="product-notes"
                   className="form-input product-observations-textarea"
                   rows={2}
-                  placeholder="Ej: sin cebolla, sin verduras, carne bien asada..."
+                  placeholder="Ej: Sin cebolla, sin verduras, carne bien asada..."
                   value={productNotes}
                   onChange={(e) => setProductNotes(e.target.value)}
+                  onBlur={() => setProductNotes((prev) => smartSentenceCase(prev))}
                   onFocus={handleInputFocus}
                 />
               </div>
@@ -2646,7 +2819,7 @@ function App() {
           </div>
           <div className="mobile-cart-bar-center">
             <ShoppingBag size={20} className="order-bar-icon" />
-            <span className="mobile-cart-bar-text">VER PEDIDO</span>
+            <span className="mobile-cart-bar-text">Ver Pedido</span>
           </div>
           <span className="mobile-cart-bar-total">{formatter.format(orderTotal)}</span>
         </aside>

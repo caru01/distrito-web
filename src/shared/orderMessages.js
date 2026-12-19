@@ -39,6 +39,40 @@ export function createWhatsAppUrl(phone, message) {
   return `https://api.whatsapp.com/send/?phone=${normalizeWhatsAppPhone(phone)}&text=${encodeURIComponent(normalizedMessage)}`;
 }
 
+function resolveItemNote(item) {
+  if (!item || typeof item !== 'object') return '';
+  const candidates = [item.notes, item.observations, item.observaciones, item.chef_user_note]
+    .map((val) => String(val || '').trim())
+    .filter(Boolean);
+  const unique = [];
+  for (const part of candidates) {
+    if (unique.some((existing) => existing.toLowerCase().includes(part.toLowerCase()))) {
+      continue;
+    }
+    const containedIdx = unique.findIndex((existing) => part.toLowerCase().includes(existing.toLowerCase()));
+    if (containedIdx >= 0) {
+      unique[containedIdx] = part;
+    } else {
+      unique.push(part);
+    }
+  }
+  return unique.join(' \u2014 ');
+}
+
+function resolveOrderNote(customer = {}) {
+  if (!customer || typeof customer !== 'object') return '';
+  const candidates = [customer.comment, customer.notes, customer.observations, customer.observaciones]
+    .map((val) => String(val || '').trim())
+    .filter(Boolean);
+  const unique = [];
+  for (const part of candidates) {
+    if (!unique.some((existing) => existing.toLowerCase() === part.toLowerCase())) {
+      unique.push(part);
+    }
+  }
+  return unique.join(' | ');
+}
+
 function paymentLines({ paymentMethod, cashAmount, change, transferBank }) {
   const isCash = String(paymentMethod || '').toLowerCase() === 'efectivo';
   const lines = [`*Medio de Pago:* ${WHATSAPP_ICONS.card} ${isCash ? 'Efectivo' : 'Transferencia'}`];
@@ -64,13 +98,14 @@ export function buildNewOrderWhatsAppMessage({
 }) {
   const orderNumber = String(orderId || 0).padStart(4, '0');
   const isDelivery = String(customer.deliveryType || '').toLowerCase() === 'domicilio';
+  const cleanName = String(customer.name || '').trim();
   const lines = [
     `*NUEVA ORDEN (#${orderNumber})*`,
     '',
-    `Hola *${restaurantName}*, soy *${customer.name}*, Me gustaría hacer un pedido.`,
+    `Hola *${restaurantName}*, soy *${cleanName}*, Me gustaría hacer un pedido.`,
     '',
     '*Datos del cliente*',
-    `*Nombre*: ${customer.name}`,
+    `*Nombre*: ${cleanName}`,
     `*Teléfono*: ${customer.phone}`,
     `*Entrega:* ${isDelivery ? `${WHATSAPP_ICONS.delivery} A Domicilio` : `${WHATSAPP_ICONS.store} Recoger en local`}`,
     '',
@@ -79,13 +114,15 @@ export function buildNewOrderWhatsAppMessage({
   if (isDelivery) {
     lines.push(
       '*Entrega a domicilio*',
-      `*Dirección:* ${customer.address || ''}`,
-      `*Barrio:* ${customer.barrio || ''}`,
+      `*Dirección:* ${String(customer.address || '').trim()}`,
+      `*Barrio:* ${String(customer.barrio || '').trim()}`,
     );
-    if (customer.apartment) lines.push(`*Apartamento:* ${customer.apartment}`);
-    if (customer.tower) lines.push(`*Torre:* ${customer.tower}`);
-    if (customer.floor) lines.push(`*Piso:* ${customer.floor}`);
-    if (customer.reference) lines.push(`*Referencia:* ${customer.reference}`);
+    if (customer.apartment) lines.push(`*Apartamento:* ${String(customer.apartment).trim()}`);
+    if (customer.tower) lines.push(`*Torre:* ${String(customer.tower).trim()}`);
+    if (customer.floor) lines.push(`*Piso:* ${String(customer.floor).trim()}`);
+    if (customer.reference && String(customer.reference).trim()) {
+      lines.push(`*Referencia:* ${String(customer.reference).trim()}`);
+    }
     lines.push(`*Rastrear pedido:* ${WHATSAPP_ICONS.tracking} ${trackingUrl}`);
   } else {
     lines.push(
@@ -105,8 +142,17 @@ export function buildNewOrderWhatsAppMessage({
   items.forEach((item) => {
     const quantity = Number(item.quantity || item.qty || 1);
     lines.push(`\u2022 ${quantity}x ${item.title || item.name || 'Producto'} \u2014 ${formatCop(Number(item.price || 0) * quantity)}`);
+    const itemNote = resolveItemNote(item);
+    if (itemNote) {
+      lines.push(`   ${WHATSAPP_ICONS.note} _Observación: ${itemNote}_`);
+    }
   });
-  if (customer.comment) lines.push(`*Comentarios:* ${customer.comment}`);
+
+  const generalNote = resolveOrderNote(customer);
+  if (generalNote) {
+    lines.push('', `${WHATSAPP_ICONS.note} *Notas / Observaciones:* ${generalNote}`);
+  }
+
   lines.push('', ...paymentLines({
     paymentMethod: customer.paymentMethod,
     cashAmount: customer.cashAmount,

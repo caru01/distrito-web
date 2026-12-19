@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Flame, Image as ImageIcon, Loader2, Plus, RefreshCw, Star, Trash2, User, X, Zap } from 'lucide-react';
 import { API_URL } from '../config/api';
+import { smartTitleCase } from '../utils/textFormat';
 import homeCardChefImg from '../assets/mobile/home_card_chef.png';
 import homeCardJugarImg from '../assets/mobile/home_card_jugar.png';
 import ModoChefModal from './ModoChefModal';
@@ -31,7 +32,7 @@ function useIsMobileViewport(maxWidth = 768) {
 }
 
 function getShortFirstName(fullName) {
-  const trimmed = String(fullName || '').trim();
+  const trimmed = smartTitleCase(fullName);
   if (!trimmed) return 'Cliente';
   const first = trimmed.split(/\s+/)[0];
   return first.length > 11 ? `${first.slice(0, 10)}…` : first;
@@ -390,7 +391,7 @@ export default function MobileHomeShowcase({
           <div className="mhs-stories-header">
             <div className="mhs-stories-title-group">
               <Zap size={16} color="#B30401" fill="#B30401" />
-              <span className="mhs-stories-title">Historias de la comunidad</span>
+              <span className="mhs-stories-title">Historias de la Comunidad</span>
               <span className="mhs-stories-24h-pill">24h</span>
             </div>
             <button
@@ -551,12 +552,12 @@ export default function MobileHomeShowcase({
 
         {/* 3. CARRUSEL "LO MÁS VENDIDO" */}
         {currentBestSeller && (
-          <section className="mhs-bestsellers-section" aria-label="Lo más vendido">
+          <section className="mhs-bestsellers-section" aria-label="Lo Más Vendido">
             <div className="mhs-bestsellers-header">
               <div className="mhs-fire-badge">
                 <Flame size={17} fill="#D97706" color="#D97706" />
               </div>
-              <h2 className="mhs-bestsellers-title">Lo más vendido</h2>
+              <h2 className="mhs-bestsellers-title">Lo Más Vendido</h2>
             </div>
 
             <div className="mhs-bestseller-viewport">
@@ -586,7 +587,7 @@ export default function MobileHomeShowcase({
                 <div className="mhs-bestseller-top-badges">
                   <span className="mhs-rank-badge">
                     <Star size={11} fill="#000000" color="#000000" />
-                    #{(bestIdx % bestSellers.length) + 1} MÁS VENDIDO
+                    #{(bestIdx % bestSellers.length) + 1} Más Vendido
                   </span>
 
                   {currentBestSeller.has_discount && Number(currentBestSeller.original_price) > Number(currentBestSeller.price) && (

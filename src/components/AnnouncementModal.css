@@ -161,7 +161,6 @@
   font-size: 1.35rem;
   font-weight: 900;
   color: #111827;
-  text-transform: uppercase;
   letter-spacing: -0.01em;
   line-height: 1.22;
 }
@@ -401,7 +400,6 @@
   font-size: 1.3rem;
   font-weight: 900;
   color: #FFFFFF;
-  text-transform: uppercase;
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
@@ -470,9 +468,8 @@
   font-family: var(--font-secondary, 'UNIFORMEXTRACONDENSED', sans-serif);
   font-size: 0.8rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   color: #F87171;
-  text-transform: uppercase;
 }
 
 .announcement-dark-media {
@@ -512,7 +509,6 @@
   font-size: 1.35rem;
   font-weight: 900;
   color: #FFFFFF;
-  text-transform: uppercase;
   letter-spacing: -0.01em;
   line-height: 1.22;
 }

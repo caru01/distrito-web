@@ -152,8 +152,8 @@ export default function Rastrear() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 28 }}>🛵</span>
           <div>
-            <div style={{ fontSize: 11, color: '#BDBDBD', fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase' }}>Distric House</div>
-            <div style={{ fontSize: 17, fontWeight: 800 }}>Rastrear pedido</div>
+            <div style={{ fontSize: 11, color: '#BDBDBD', fontWeight: 600, letterSpacing: 0.6 }}>Distric House</div>
+            <div style={{ fontSize: 17, fontWeight: 800 }}>Rastrear Pedido</div>
           </div>
         </div>
         {!loading && (

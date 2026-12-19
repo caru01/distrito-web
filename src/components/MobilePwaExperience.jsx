@@ -25,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { API_URL } from '../config/api';
+import { smartTitleCase, smartAddressCase } from '../utils/textFormat';
 import homeCardChefImg from '../assets/mobile/home_card_chef.png';
 import homeCardJugarImg from '../assets/mobile/home_card_jugar.png';
 import ModoChefModal from './ModoChefModal';
@@ -35,7 +36,7 @@ import './MobilePwaExperience.css';
 const ALLOWED_EMOJIS = ['🔥', '❤️', '😍', '🍔', '👏', '😂'];
 
 function getShortFirstName(fullName) {
-  const trimmed = String(fullName || '').trim();
+  const trimmed = smartTitleCase(fullName);
   if (!trimmed) return 'Cliente';
   const first = trimmed.split(/\s+/)[0];
   return first.length > 11 ? `${first.slice(0, 10)}…` : first;
@@ -415,6 +416,7 @@ export default function MobilePwaExperience({
       const cat = String(p.category || '').trim().toLowerCase();
       const title = String(p.title || '').toLowerCase();
       return cat === 'combo salchipapa'
+        || cat === 'combos salchipapa'
         || ((cat.includes('salchi') || title.includes('salchi')) && (cat.includes('combo') || title.includes('combo')));
     });
   }, [activeMenuProducts]);
@@ -628,13 +630,13 @@ export default function MobilePwaExperience({
 
           {isSoldOut && (
             <div className="dm-pwa-soldout-mask">
-              <span className="dm-pwa-soldout-pill">AGOTADO</span>
+              <span className="dm-pwa-soldout-pill">Agotado</span>
             </div>
           )}
         </div>
 
         <div className="dm-pwa-pcard-body">
-          <h4 className="dm-pwa-pcard-title">{product.title}</h4>
+          <h4 className="dm-pwa-pcard-title">{smartTitleCase(product.title)}</h4>
           {!isCompact && String(product.description || '').trim() && (
             <p className="dm-pwa-pcard-desc">
               {product.description}
@@ -754,7 +756,7 @@ export default function MobilePwaExperience({
                     className="dm-pwa-status-dot"
                     style={{ backgroundColor: isOpen ? '#16A34A' : '#DC2626' }}
                   />
-                  <span>{isOpen ? 'ABIERTO' : 'CERRADO'}</span>
+                  <span>{isOpen ? 'Abierto' : 'Cerrado'}</span>
                 </button>
               </div>
             </div>
@@ -830,7 +832,7 @@ export default function MobilePwaExperience({
                   <div className="mhs-stories-header">
                     <div className="mhs-stories-title-group">
                       <Zap size={16} color="#B30401" fill="#B30401" />
-                      <span className="mhs-stories-title">Historias de la comunidad</span>
+                      <span className="mhs-stories-title">Historias de la Comunidad</span>
                       <span className="mhs-stories-24h-pill">24h</span>
                     </div>
                     <button
@@ -938,7 +940,13 @@ export default function MobilePwaExperience({
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div className="dm-pwa-metric-label">Entrega</div>
-                      <div className="dm-pwa-metric-val">30 - 45 min</div>
+                      <div className="dm-pwa-metric-val">
+                        {(() => {
+                          const raw = String(settings?.prep_time || '').trim();
+                          if (!raw) return '30 - 45 min';
+                          return /^\d+(\s*-\s*\d+)?$/.test(raw) ? `${raw} min` : raw;
+                        })()}
+                      </div>
                     </div>
                   </div>
 
@@ -1077,12 +1085,12 @@ export default function MobilePwaExperience({
 
                 {/* 5. CARRUSEL: LO MÁS VENDIDO (Debajo de Combos Salchipapa) */}
                 {currentBestSeller && (
-                  <section className="mhs-bestsellers-section" aria-label="Lo más vendido">
+                  <section className="mhs-bestsellers-section" aria-label="Lo Más Vendido">
                     <div className="mhs-bestsellers-header">
                       <div className="mhs-fire-badge">
                         <Flame size={17} fill="#D97706" color="#D97706" />
                       </div>
-                      <h2 className="mhs-bestsellers-title">Lo más vendido</h2>
+                      <h2 className="mhs-bestsellers-title">Lo Más Vendido</h2>
                     </div>
 
                     <div className="mhs-bestseller-viewport">
@@ -1108,7 +1116,7 @@ export default function MobilePwaExperience({
                         <div className="mhs-bestseller-top-badges">
                           <span className="mhs-rank-badge">
                             <Star size={11} fill="#000000" color="#000000" />
-                            #{(bestIdx % bestSellers.length) + 1} MÁS VENDIDO
+                            #{(bestIdx % bestSellers.length) + 1} Más Vendido
                           </span>
 
                           {currentBestSeller.has_discount && Number(currentBestSeller.original_price) > Number(currentBestSeller.price) && (
@@ -1120,7 +1128,7 @@ export default function MobilePwaExperience({
 
                         <div className="mhs-bestseller-footer">
                           <div className="mhs-bestseller-info">
-                            <h3 className="mhs-bestseller-name">{currentBestSeller.title}</h3>
+                            <h3 className="mhs-bestseller-name">{smartTitleCase(currentBestSeller.title)}</h3>
                             {currentBestSeller.description && (
                               <p className="mhs-bestseller-desc">{currentBestSeller.description}</p>
                             )}
@@ -1206,7 +1214,7 @@ export default function MobilePwaExperience({
                       cursor: 'pointer',
                     }}
                   >
-                    Ver todo el menú
+                    Ver Todo el Menú
                   </button>
                 )}
               </div>
@@ -1216,7 +1224,7 @@ export default function MobilePwaExperience({
                   <div className="dm-pwa-section-header">
                     <div className="dm-pwa-section-title-wrap">
                       <span className="dm-pwa-section-bar" />
-                      <h3 className="dm-pwa-section-title">{sec.title}</h3>
+                      <h3 className="dm-pwa-section-title">{smartTitleCase(sec.title)}</h3>
                     </div>
                     <span className="dm-pwa-section-count">
                       {sec.items.length} {sec.items.length === 1 ? 'opción' : 'opciones'} ↔
@@ -1235,8 +1243,8 @@ export default function MobilePwaExperience({
                     <span className="dm-pwa-section-bar" />
                     <h3 className="dm-pwa-section-title">
                       {isSearching
-                        ? 'Resultados de búsqueda'
-                        : (normalizedCategories.find((c) => c.id === activeCategory)?.name || activeCategory || 'Menú filtrado')}
+                        ? 'Resultados de Búsqueda'
+                        : smartTitleCase(normalizedCategories.find((c) => c.id === activeCategory)?.name || activeCategory || 'Menú Filtrado')}
                     </h3>
                   </div>
                   <span className="dm-pwa-section-count">
@@ -1291,7 +1299,7 @@ export default function MobilePwaExperience({
               </div>
               <div>
                 <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#111827' }}>
-                  Rastrear mi pedido
+                  Rastrear Mi Pedido
                 </h2>
                 <div style={{ fontSize: 12, color: '#6B7280' }}>
                   Estado de cocina y ubicación del domiciliario en tiempo real
@@ -1310,8 +1318,8 @@ export default function MobilePwaExperience({
                   marginBottom: 16,
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#FDE68A', letterSpacing: 0.6 }}>
-                  PEDIDO RECIENTE EN ESTE DISPOSITIVO
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: '#FDE68A', letterSpacing: 0.3 }}>
+                  Pedido reciente en este dispositivo
                 </div>
                 <div style={{ fontSize: 22, fontWeight: 900, margin: '4px 0 10px' }}>
                   Orden #{latestOrder.id}
@@ -1331,7 +1339,7 @@ export default function MobilePwaExperience({
                     cursor: 'pointer',
                   }}
                 >
-                  Ver mapa y estado en vivo
+                  Ver Mapa y Estado en Vivo
                 </button>
               </div>
             )}
@@ -1359,7 +1367,7 @@ export default function MobilePwaExperience({
               }}
             >
               <strong style={{ fontSize: 14, fontWeight: 800, color: '#111827' }}>
-                Consultar pedido por número
+                Consultar Pedido por Número
               </strong>
 
               <div>
@@ -1418,7 +1426,7 @@ export default function MobilePwaExperience({
                   cursor: 'pointer',
                 }}
               >
-                Buscar mi pedido
+                Buscar Mi Pedido
               </button>
             </form>
 
@@ -1479,7 +1487,7 @@ export default function MobilePwaExperience({
                   </div>
                   <div>
                     <div style={{ fontSize: 16.5, fontWeight: 900, color: '#111827' }}>
-                      Comunidad DISTRIC HOUSE
+                      Comunidad Distric House
                     </div>
                     <div style={{ fontSize: 11.5, color: '#6B7280' }}>
                       Momentos reales compartidos durante las últimas 24h
@@ -1589,7 +1597,7 @@ export default function MobilePwaExperience({
                           </div>
                           <div>
                             <div style={{ fontSize: 13, fontWeight: 800, color: '#111827' }}>
-                              {group.author?.name || 'Cliente Distric'}
+                              {smartTitleCase(group.author?.name) || 'Cliente Distric'}
                             </div>
                             <div style={{ fontSize: 11, color: '#6B7280' }}>
                               {formatTimeAgo(story.created_at)}
@@ -1631,7 +1639,7 @@ export default function MobilePwaExperience({
           onClick={onOpenCart}
         >
           <span className="dm-pwa-cart-ribbon-count">{cartTotalItems}</span>
-          <span className="dm-pwa-cart-ribbon-label">Ver pedido</span>
+          <span className="dm-pwa-cart-ribbon-label">Ver Pedido</span>
           <ChevronRight size={14} />
         </button>
       )}
@@ -1713,7 +1721,7 @@ export default function MobilePwaExperience({
                 <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#FEE2E2', color: '#B30401', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Plus size={20} strokeWidth={2.6} />
                 </div>
-                <strong style={{ fontSize: 17, fontWeight: 900 }}>Crear en DISTRIC HOUSE</strong>
+                <strong style={{ fontSize: 17, fontWeight: 900 }}>Crear en Distric House</strong>
               </div>
               <button type="button" onClick={() => setCreateSheetOpen(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}>
                 <X size={20} color="#6B7280" />
@@ -1817,8 +1825,8 @@ export default function MobilePwaExperience({
               </button>
             </div>
 
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#6B7280', letterSpacing: 0.6, marginBottom: 8 }}>
-              ORDENAR POR
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#6B7280', marginBottom: 8 }}>
+              Ordenar por
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
               {[
@@ -1838,8 +1846,8 @@ export default function MobilePwaExperience({
               ))}
             </div>
 
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#6B7280', letterSpacing: 0.6, marginBottom: 8 }}>
-              PRECIO MÁXIMO
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#6B7280', marginBottom: 8 }}>
+              Precio máximo
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
               {[
@@ -1861,8 +1869,8 @@ export default function MobilePwaExperience({
 
             {normalizedCategories.length > 0 && (
               <>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#6B7280', letterSpacing: 0.6, marginBottom: 8 }}>
-                  CATEGORÍA
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#6B7280', marginBottom: 8 }}>
+                  Categoría
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
                   <button
@@ -1914,11 +1922,11 @@ export default function MobilePwaExperience({
                 color: '#FFFFFF',
                 fontSize: 14,
                 fontWeight: 900,
-                letterSpacing: 0.5,
+                letterSpacing: 0.2,
                 cursor: 'pointer',
               }}
             >
-              APLICAR FILTROS
+              Aplicar Filtros
             </button>
           </div>
         </div>
@@ -1930,7 +1938,7 @@ export default function MobilePwaExperience({
           <div className="dm-pwa-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="dm-pwa-sheet-handle" />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <strong style={{ fontSize: 17, fontWeight: 900 }}>Modo de entrega</strong>
+              <strong style={{ fontSize: 17, fontWeight: 900 }}>Modo de Entrega</strong>
               <button type="button" onClick={() => setAddressSheetOpen(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}>
                 <X size={20} color="#6B7280" />
               </button>
@@ -1954,7 +1962,7 @@ export default function MobilePwaExperience({
                 }}
               >
                 <Bike size={22} color="#B30401" />
-                <strong style={{ fontSize: 13 }}>A domicilio</strong>
+                <strong style={{ fontSize: 13 }}>A Domicilio</strong>
               </button>
 
               <button
@@ -1974,7 +1982,7 @@ export default function MobilePwaExperience({
                 }}
               >
                 <Store size={22} color="#B30401" />
-                <strong style={{ fontSize: 13 }}>Recoger en local</strong>
+                <strong style={{ fontSize: 13 }}>Recoger en Local</strong>
               </button>
             </div>
 
@@ -1982,16 +1990,18 @@ export default function MobilePwaExperience({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                 <input
                   type="text"
-                  placeholder="Dirección (ej: Calle 16B #28-45)"
+                  placeholder="Dirección (Ej: Calle 16B #28-45)"
                   value={customer?.address || ''}
                   onChange={(e) => setCustomer?.((prev) => ({ ...prev, address: e.target.value }))}
+                  onBlur={() => setCustomer?.((prev) => ({ ...prev, address: smartAddressCase(prev.address) }))}
                   style={{ width: '100%', padding: '11px 13px', borderRadius: 12, border: '1px solid #D1D5DB', fontSize: 13.5, boxSizing: 'border-box' }}
                 />
                 <input
                   type="text"
-                  placeholder="Barrio (ej: Los Cortijos)"
+                  placeholder="Barrio (Ej: Los Cortijos)"
                   value={customer?.barrio || ''}
                   onChange={(e) => setCustomer?.((prev) => ({ ...prev, barrio: e.target.value }))}
+                  onBlur={() => setCustomer?.((prev) => ({ ...prev, barrio: smartTitleCase(prev.barrio) }))}
                   style={{ width: '100%', padding: '11px 13px', borderRadius: 12, border: '1px solid #D1D5DB', fontSize: 13.5, boxSizing: 'border-box' }}
                 />
               </div>
@@ -2104,7 +2114,7 @@ export default function MobilePwaExperience({
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 800, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {activeViewerGroup.author?.name || 'Cliente Distric'}
+                    {smartTitleCase(activeViewerGroup.author?.name) || 'Cliente Distric'}
                   </div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.75)' }}>
                     {formatTimeAgo(activeStory.created_at)}

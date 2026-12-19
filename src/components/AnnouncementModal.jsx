@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Copy, Check, Sparkles, ArrowRight, Tag, Flame } from 'lucide-react';
 import { useBackModal } from '../utils/modalBackHandler';
+import { smartTitleCase } from '../utils/textFormat';
 import districStar from '../assets/distric-star.png';
 import './AnnouncementModal.css';
 
@@ -148,7 +149,7 @@ export default function AnnouncementModal({
           <div className="announcement-dark-header">
             <span className="announcement-dark-pill">
               <Flame size={14} />
-              <span>DISTRITO HOUSE • NOVEDAD</span>
+              <span>Distric House • Novedad</span>
             </span>
           </div>
 

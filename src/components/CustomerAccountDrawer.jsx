@@ -145,7 +145,7 @@ export default function CustomerAccountDrawer({ isOpen, onClose, onSelectAddress
               <div key={o.id} style={{ border: '1px solid #e5e7eb', borderRadius: 10, padding: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 14 }}>
                   <span>Pedido #{o.id}</span>
-                  <span>${Number(o.total || 0).toLocaleString('es-CO')}</span>
+                  <span>${Math.round(Number(o.total || 0)).toLocaleString('es-CO')}</span>
                 </div>
                 <div style={{ fontSize: 12, color: '#4b5563', marginTop: 4 }}>
                   {o.status} • {o.deliveryType} • {new Date(o.createdAt).toLocaleDateString('es-CO')}
